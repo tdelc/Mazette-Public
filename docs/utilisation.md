@@ -106,6 +106,13 @@ douteux ou ont été écartés dans Compta.
   consommation, formats servis.
 - **Fûts** : le niveau de chaque bière en cours, sa date de fin prévue (avec
   une fourchette tôt / tard), et le rapport complet d'un brassin.
+- **Brassins** : tous les brassins depuis le premier. Contrôles croisés avec
+  la caisse (brassin non fini sans vente depuis 10 jours, vide en caisse mais
+  pas marqué fini, conditionné jamais vendu, bière vendue sans brassin en
+  cours, nom absent de la correspondance...), chronologie, écoulement des
+  brassins d'une même bière, carte des recettes, bilan matière, production
+  et consommation par mois, fiche technique et tableau comparatif.
+  « Fini » vient de la colonne `Bière finie?` du classeur.
 
 ### Nourriture
 

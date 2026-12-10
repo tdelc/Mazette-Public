@@ -718,6 +718,120 @@ server <- function(input, output, session) {
     report_brassin(DB_BRASSINS, DB_BIERES, DB_PRODUITS, input$brassin_choisi)
   })
 
+  #### Volet "Brassins" ####
+
+  # Un cache d'avant ce volet n'a ni statut ni contrôles : on le dit plutôt
+  # que de tomber.
+  brassins_complets <- reactive({
+    req(ONGLETS_PRETS())
+    if (!exists("DB_BRASSINS") || !"STATUT" %in% names(DB_BRASSINS)) NULL
+    else DB_BRASSINS
+  })
+
+  observe({
+    db <- brassins_complets()
+    req(db)
+    annees <- sort(unique(na.omit(db$ANNEE)), decreasing = TRUE)
+    updateSelectInput(session, "brassins_annees", choices = annees,
+                      selected = head(annees, 2))
+    bieres <- sort(unique(na.omit(coalesce(db$BOISSON, db$NOM_BRASSIN))))
+    updateSelectInput(session, "brassins_bieres", choices = bieres)
+    # Par défaut, la bière la plus souvent brassée.
+    n_par_biere <- db %>% filter(!is.na(BOISSON), LITRES_VENDUS > 0) %>%
+      count(BOISSON, sort = TRUE)
+    updateSelectInput(session, "brassins_biere_courbe",
+                      choices = sort(n_par_biere$BOISSON),
+                      selected = n_par_biere$BOISSON[1])
+  })
+
+  brassins_filtres <- reactive({
+    db <- brassins_complets()
+    req(db)
+    filtre_brassins(db, input$brassins_annees, input$brassins_bieres,
+                    input$brassins_statuts)
+  })
+
+  observe({
+    db <- brassins_filtres() %>% arrange(desc(DT_BRASSIN))
+    choix <- setNames(db$ID_BRASSIN,
+                      libelle_brassin(db$ID_BRASSIN,
+                                      coalesce(db$BOISSON, db$NOM_BRASSIN)))
+    updateSelectInput(session, "brassins_fiche", choices = choix)
+  })
+
+  output$brassins_kpi <- renderUI({
+    if (is.null(brassins_complets()))
+      return(div(class = "alert alert-warning",
+                 "Ces données datent d'avant le volet Brassins : relancer ",
+                 "l'import pour le remplir."))
+    kpi_brassins_tiles(brassins_filtres())
+  })
+
+  # Les contrôles portent sur TOUS les brassins : une anomalie ne se cache
+  # pas derrière un filtre.
+  controles_brassins <- reactive({
+    if (exists("CONTROLE_BRASSINS")) CONTROLE_BRASSINS else NULL
+  })
+
+  output$brassins_controle_titre <- renderUI({
+    ctrl <- controles_brassins()
+    n_alerte <- if (is.null(ctrl)) 0 else sum(ctrl$GRAVITE == "Alerte")
+    n_verif  <- if (is.null(ctrl)) 0 else sum(ctrl$GRAVITE != "Alerte")
+    tagList("Contrôles croisés avec la caisse ",
+            if (n_alerte) HTML(pastille(paste(n_alerte, "alerte(s)"), COUL_ROUGE)),
+            if (n_verif) HTML(pastille(paste(n_verif, "à vérifier"), COUL_AMBRE)),
+            if (!n_alerte && !n_verif) HTML(pastille("rien à signaler", COUL_VERT)))
+  })
+
+  output$brassins_controle <- renderDT({
+    datatable(table_controles_brassins(controles_brassins()),
+              escape = FALSE, selection = "none", rownames = FALSE,
+              options = list(pageLength = 10, dom = "tp", ordering = FALSE,
+                             language = LANGUE_DT))
+  })
+
+  output$brassins_chrono <- renderPlotly({
+    graph_chronologie_brassins(brassins_filtres())
+  })
+
+  output$brassins_ecoulement <- renderPlotly({
+    db <- brassins_complets()
+    req(db, input$brassins_biere_courbe)
+    graph_ecoulement_brassins(
+      courbes_ecoulement(DB_BIERES, db, input$brassins_biere_courbe))
+  })
+
+  output$brassins_recettes <- renderPlotly({
+    graph_recettes(brassins_filtres())
+  })
+
+  output$brassins_matiere <- renderPlotly({
+    graph_bilan_matiere(brassins_filtres())
+  })
+
+  output$brassins_prod_conso <- renderPlotly({
+    db <- brassins_filtres()
+    annees <- as.numeric(input$brassins_annees)
+    bieres <- DB_BIERES
+    if (length(annees)) bieres <- bieres %>% filter(year(DATE) %in% annees)
+    if (length(input$brassins_bieres))
+      bieres <- bieres %>% filter(BOISSON %in% input$brassins_bieres)
+    graph_production_conso(production_conso_mois(db, bieres))
+  })
+
+  output$brassins_fiche_contenu <- renderUI({
+    req(brassins_complets(), input$brassins_fiche)
+    fiche_technique_brassin(brassins_complets(), input$brassins_fiche)
+  })
+
+  output$brassins_table <- renderDT({
+    df <- table_brassins(brassins_filtres())
+    datatable(df, escape = FALSE, selection = "none", rownames = FALSE,
+              options = list(pageLength = 15, dom = "ftp", scrollX = TRUE,
+                             language = c(LANGUE_DT, list(search = "Rechercher :")),
+                             columnDefs = defs_tri(df)))
+  })
+
   #### Volet "Simulation" ####
 
   # Période par défaut : 8 dernières semaines.

@@ -73,7 +73,7 @@ serveur va dans `R/` ou `global.R`, jamais dans `ui.R`.
 | `date.R` | calendrier de référence, `parse_date_souple()` |
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tuiles, couleurs d'objectif, zones d'alerte, tri des tableaux |
 | `maintenant.R`, `details.R`, `historique.R`, `annee.R`, `comparaison.R` | les volets de ventes |
-| `boissons.R`, `brassins.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R` | boissons, fûts, nourriture |
+| `boissons.R`, `brassins.R`, `brassins_historique.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R` | boissons, fûts, nourriture |
 | `simulation.R`, `reservations.R` | les volets du même nom |
 | `travail.R`, `sources_travail.R`, `planning.R` | heures, coût du travail, planning |
 | `plan_comptable.R`, `exploitation.R`, `analyse.R`, `ecritures.R`, `projection.R`, `validation.R`, `couts.R` | le volet Compta |
@@ -124,8 +124,8 @@ validations) est signalée dans la trace et n'arrête pas l'import.
 | `DB_TICKET` | chaque ligne de caisse, forme **réduite** | voir ci-dessous |
 | `REF_PRODUITS` | le référentiel des lignes de caisse : produit, catégorie, TVA, volume | idem |
 | `DB_PRODUITS` | ventes par jour × produit, avec le brassin rattaché | export Lightspeed, joint aux brassins actifs ce jour-là |
-| `DB_BRASSINS` | référentiel des brassins | onglet `IMPORT BRASSINS` + correspondance bières |
-| `DB_BIERES` | volumes vendus cumulés par brassin, pour le suivi des fûts | `DB_PRODUITS` (bières) × calendrier ; un fût sans vente depuis 10 jours est réputé fini |
+| `DB_BRASSINS` | une ligne par brassin : dates, volumes, fiche technique, ventes, statut, bilan matière | onglet `IMPORT BRASSINS` (`construit_brassins()`, qui relit les dates fantômes 1899/1900) + correspondance bières + `bilan_brassins()` ; « fini » = la valeur du classeur |
+| `DB_BIERES` | volumes vendus cumulés par brassin, pour le suivi des fûts | `DB_PRODUITS` (bières) × calendrier ; pour les fûts seulement, un fût sans vente depuis 10 jours est réputé fini |
 | `DB_COMPTA` | comptabilité mensuelle par compte | voir [La comptabilité](#la-comptabilité) |
 | `DB_COUTS_TRAVAIL` | heures et coût par jour × secteur × créneau | voir [Le coût du travail](#le-coût-du-travail) |
 | `DB_RESA` | réservations : début, fin, couverts, lieu | historique + calendriers salle et terrasse |
@@ -143,6 +143,7 @@ manque.
 | `DB_HEURES_PLANNING` | heures planifiées par jour × service |
 | `DB_VALIDATION_COMPTA` | les décisions prises sur les mois douteux |
 | `CONTROLE_ODOO`, `CONTROLE_ONSS` | les contrôles de lecture, pour les afficher |
+| `CONTROLE_BRASSINS` | les contrôles croisés brassins × caisse, pour le volet Brassins |
 
 ### `DB_TICKET` en deux morceaux
 

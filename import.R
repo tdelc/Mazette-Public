@@ -343,36 +343,10 @@ DB_OLD <- IMPORT_DB_OLD %>%
 
 cli::cli_h3("Import de la DB BRASSINS")
 
-DB_BRASSINS <- IMPORT_BRASSINS  |>
-  filter(!is.na(`Numéro de brassin`) & !is.na(`Nom commercial`)) %>%
-  select(`Numéro de brassin`,`Nom commercial`,`Date de brassage`,
-         `Date de conditionnement`, `Volume ST (hL)`,`Volume Fûts (hL)`,
-         `Date de fin de bière`,`Date de déclaration`,`Bière finie?`) %>%
-  rename(
-    ID_BRASSIN         = `Numéro de brassin`,
-    NOM_BRASSIN        = `Nom commercial`,
-    DT_BRASSIN         = `Date de brassage`,
-    DT_CONDI           = `Date de conditionnement`,
-    VOLUME_BRASSIN     = `Volume ST (hL)`,
-    VOLUME_BRASSIN_ADD = `Volume Fûts (hL)`,
-    DT_FIN             = `Date de fin de bière`,
-    DT_DECLA           = `Date de déclaration`,
-    BIERE_FINIE        = `Bière finie?`
-  ) |> 
-  mutate(
-    ID_BRASSIN         = gsub("\\.0","",ID_BRASSIN),
-    BIERE_FINIE        = as.numeric(BIERE_FINIE),
-    DT_BRASSIN         = parse_date_souple(DT_BRASSIN),
-    DT_CONDI           = parse_date_souple(DT_CONDI),
-    DT_FIN             = parse_date_souple(DT_FIN),
-    DT_DECLA           = parse_date_souple(DT_DECLA),
-    DT_FIN             = if_else(is.na(DT_FIN),DT_DECLA,DT_FIN),
-    DT_FIN             = if_else(is.na(DT_FIN),today(),DT_FIN),
-    VOLUME_BRASSIN     = VOLUME_BRASSIN * 100,
-    VOLUME_BRASSIN_ADD = VOLUME_BRASSIN_ADD * 100,
-    VOLUME_BRASSIN     = VOLUME_BRASSIN + VOLUME_BRASSIN_ADD
-  ) |> 
-  select(-VOLUME_BRASSIN_ADD)
+# Toutes les colonnes utiles de l'onglet, fiche technique comprise : les dates
+# fantômes (30/12/1899, 1900) y sont lues pour ce qu'elles sont, des cellules
+# vides ou des nombres (cf. R/brassins_historique.R).
+DB_BRASSINS <- construit_brassins(IMPORT_BRASSINS, today())
 
 ##### IMPORT PRODUITS ####
 
@@ -782,7 +756,8 @@ DB_BRASSINS_EXP <- DB_BRASSINS %>%
   mutate(DATE = map2(DT_CONDI, DT_FIN, seq, by = "day")) %>%
   unnest(DATE) %>%
   select(ID_BRASSIN,BOISSON, DATE) %>%
-  arrange(BOISSON,DATE,desc(ID_BRASSIN)) %>%
+  # Tri numérique : en texte, « 99 » passerait devant « 146 ».
+  arrange(BOISSON,DATE,desc(suppressWarnings(as.numeric(ID_BRASSIN)))) %>%
   group_by(BOISSON,DATE) %>%
   mutate(NB = n()) %>%
   group_by(BOISSON,DATE,NB) %>%
@@ -795,10 +770,13 @@ DB_BRASSINS_EXP <- DB_BRASSINS %>%
 cli::cli_h3("Table DB_PRODUITS")
 
 # Rattache chaque vente de bière à son brassin.
+# Seulement les colonnes utiles aux ventes : la fiche technique reste dans
+# DB_BRASSINS.
 DB_PRODUITS <- DB_PRODUITS %>%
   left_join(DB_BRASSINS_EXP, by = c("DATE","BOISSON")) %>%
-  left_join(DB_BRASSINS, by = c("BOISSON","ID_BRASSIN")) %>%
-  mutate(VOLUME_BRASSIN_AJUST = VOLUME_BRASSIN*0.75)
+  left_join(DB_BRASSINS %>% select(any_of(COLONNES_BRASSIN_VENTES)),
+            by = c("BOISSON","ID_BRASSIN")) %>%
+  mutate(VOLUME_BRASSIN_AJUST = VOLUME_BRASSIN*RENDEMENT_COMPTOIR)
 
 PRIX_BIERES <- DB_PRODUITS %>%
   filter(CATEGORIE ==  "BIÈRES" & !is.na(ID_BRASSIN) & VOLUME_CL == 33) %>%
@@ -842,8 +820,16 @@ vec_brassin_bug <- DB_BIERES %>%
   group_by(ID_BRASSIN) %>% filter(row_number() == n()) %>% ungroup() %>%
   filter(today()-DATE > 10) %>% pull(ID_BRASSIN)
 
+# Les fûts seulement : DB_BRASSINS garde la valeur du classeur, et le volet
+# Brassins lève une alerte au-delà de 10 jours sans vente.
 DB_BIERES[DB_BIERES$ID_BRASSIN %in% vec_brassin_bug,"BIERE_FINIE"] <- TRUE
-DB_BRASSINS[DB_BRASSINS$ID_BRASSIN %in% vec_brassin_bug,"BIERE_FINIE"] <- TRUE
+
+##### Bilan et contrôles des brassins ####
+cli::cli_h3("Bilan des brassins")
+
+DB_BRASSINS <- bilan_brassins(DB_BRASSINS, DB_PRODUITS, today())
+CONTROLE_BRASSINS <- controle_brassins(DB_BRASSINS, DB_PRODUITS, NOMEN_BIERES,
+                                       today())
 
 ##### DB_COUTS_TRAVAIL ####
 cli::cli_h3("Table DB_COUTS_TRAVAIL")
