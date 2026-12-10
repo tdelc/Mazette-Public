@@ -55,6 +55,7 @@ seconde, partout, sans installer la moitié du CRAN.
 | `test_details.R`, `test_planning.R`, `test_sources_travail.R` | les volets |
 | `test_zones_alerte.R` | que toute zone d'alerte est bien réveillée |
 | `test_ui_onglets.R` | que chaque onglet se construit encore |
+| `test_brassins.R` | la lecture de l'onglet brassins (dates fantômes), le bilan, les contrôles, le vrai bloc d'`import.R` |
 | `test_connect.R` | quel cache est chargé, et quand l'import se refait |
 | `test_fraicheur.R` | la date des données, et ce que la pastille en dit |
 | `test_import_distant.R` | le déclenchement de l'import sur GitHub Actions |

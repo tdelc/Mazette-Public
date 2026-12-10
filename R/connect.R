@@ -21,6 +21,7 @@ TABLES_OPTIONNELLES <- c(
   "DB_ONSS",             # heures et coût de paie par mois x secteur (cf. R/sources_travail.R)
   "CONTROLE_ONSS",       # contrôle de lecture du fichier de paie
   "CONTROLE_ODOO",       # contrôle de lecture des écritures Odoo
+  "CONTROLE_BRASSINS",   # contrôles croisés brassins x caisse (cf. R/brassins_historique.R)
   # Copie du classeur de décisions (cf. R/validation.R), pour ne pas rappeler
   # Google à chaque démarrage.
   "DB_VALIDATION_COMPTA", # décisions de validation des mois (cf. R/validation.R)

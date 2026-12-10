@@ -571,3 +571,43 @@ span.value-box-title { display: block; }
 .badge-fraicheur:focus-visible {
   text-decoration: underline;
 }
+
+/* ----- Fiche technique d'un brassin (onglet Brassins) ----- */
+.brassin-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+.brassin-titre {
+  font-family: "Bricolage Grotesque", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--mz-noir, #260b01);
+}
+.brassin-bloc { margin-bottom: 0.8rem; }
+.brassin-bloc-titre {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8d7b68;
+  margin-bottom: 0.3rem;
+}
+.brassin-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.4rem;
+}
+.brassin-item {
+  background: #faf7f2;
+  border: 1px solid rgba(115, 44, 2, 0.08);
+  border-radius: 0.5rem;
+  padding: 0.35rem 0.55rem;
+}
+.brassin-lib { font-size: 0.7rem; color: #8d7b68; }
+.brassin-val {
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}

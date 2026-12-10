@@ -1072,6 +1072,79 @@ ui_futs <- function() {
   )
 }
 
+# Brassins : l'historique de chaque brassin, sa fiche, et les contrôles
+# croisés avec la caisse.
+ui_brassins <- function() {
+  layout_sidebar(
+    sidebar = sidebar(
+      title = "Brassins",
+      width = 280,
+      selectInput("brassins_annees", "Années", choices = NULL, multiple = TRUE),
+      selectInput("brassins_bieres", "Bières", choices = NULL, multiple = TRUE),
+      checkboxGroupInput("brassins_statuts", "Statut",
+                         choices = STATUTS_BRASSIN, selected = STATUTS_BRASSIN),
+      hr(),
+      div(class = "small text-muted",
+          "« Fini » vient du classeur (colonne ", tags$b("Bière finie?"), "). ",
+          "Un brassin non fini sans vente depuis ", SEUIL_JOURS_SANS_VENTE,
+          " jours lève une alerte.", tags$br(), tags$br(),
+          "Les ventes viennent de la caisse : une vente est rattachée au ",
+          "brassin de la même bière conditionné et non fini à cette date.")
+    ),
+    uiOutput("brassins_kpi"),
+    card(
+      full_screen = TRUE,
+      card_header(uiOutput("brassins_controle_titre", inline = TRUE)),
+      DTOutput("brassins_controle")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Chronologie des brassins"),
+      plotlyOutput("brassins_chrono", height = "auto"),
+      div(class = "small text-muted",
+          "Pointillé : fermentation et garde. Plein : période de vente. ",
+          "Le trait rouge marque aujourd'hui.")
+    ),
+    layout_columns(
+      col_widths = c(7, 5),
+      card(full_screen = TRUE,
+           card_header("Écoulement des brassins d'une même bière"),
+           selectInput("brassins_biere_courbe", NULL, choices = NULL,
+                       width = "300px"),
+           plotlyOutput("brassins_ecoulement", height = "380px"),
+           div(class = "small text-muted",
+               paste0("Le trait rouge marque la part utile du volume (",
+                      round(100 * RENDEMENT_COMPTOIR), " %) : la jauge des ",
+                      "fûts y atteint 0."))),
+      card(full_screen = TRUE,
+           card_header("Carte des recettes"),
+           plotlyOutput("brassins_recettes", height = "430px"),
+           div(class = "small text-muted",
+               "Taille du point : litres vendus par jour de vie."))
+    ),
+    layout_columns(
+      col_widths = c(6, 6),
+      card(full_screen = TRUE,
+           card_header("Bilan matière (30 derniers brassins)"),
+           plotlyOutput("brassins_matiere", height = "auto")),
+      card(full_screen = TRUE,
+           card_header("Production et consommation par mois"),
+           plotlyOutput("brassins_prod_conso", height = "420px"))
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Fiche technique"),
+      selectInput("brassins_fiche", NULL, choices = NULL, width = "340px"),
+      uiOutput("brassins_fiche_contenu")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Tous les brassins"),
+      DTOutput("brassins_table")
+    )
+  )
+}
+
 # Consommation de boissons, à la semaine, comparée à S-1.
 ui_conso_boissons <- function() {
   layout_sidebar(
@@ -1155,6 +1228,11 @@ ui_boissons <- function() {
       title = "Fûts",
       icon = icon("boxes-stacked"),
       ui_futs()
+    ),
+    nav_panel(
+      title = "Brassins",
+      icon = icon("flask"),
+      ui_brassins()
     )
   )
 }

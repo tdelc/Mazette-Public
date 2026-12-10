@@ -19,7 +19,7 @@ Chaque fichier s'ouvre sur un commentaire qui dit son rôle.
 | `date.R` | calendrier de référence et `parse_date_souple()`, LE parseur de dates |
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tri des tableaux, tuiles, couleurs d'objectif, zones d'alerte |
 | `maintenant.R`, `details.R`, `historique.R`, `annee.R`, `comparaison.R`, `simulation.R`, `reservations.R` | les volets du même nom (`details.R` = Ventes) |
-| `boissons.R`, `brassins.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R` | boissons, fûts, nourriture |
+| `boissons.R`, `brassins.R`, `brassins_historique.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R` | boissons, fûts, nourriture |
 | `travail.R`, `sources_travail.R`, `planning.R` | heures, coût du travail et ses trois sources, planning |
 | `plan_comptable.R`, `exploitation.R`, `analyse.R`, `ecritures.R`, `projection.R`, `validation.R`, `couts.R` | le volet Compta |
 | `odoo.R`, `odoo_api.R` | des écritures Odoo à `DB_COMPTA` |
