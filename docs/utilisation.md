@@ -105,7 +105,9 @@ douteux ou ont été écartés dans Compta.
   litres par boisson, tendance des principales, heures et jours de
   consommation, formats servis.
 - **Fûts** : le niveau de chaque bière en cours, sa date de fin prévue (avec
-  une fourchette tôt / tard), et le rapport complet d'un brassin.
+  une fourchette tôt / tard), et le rapport complet d'un brassin. « Fini »
+  vient du classeur : une bière sans vente depuis plus de 10 jours reste
+  affichée, avec un avertissement, tant qu'elle n'y est pas marquée finie.
 - **Brassins** : tous les brassins depuis le premier. Contrôles croisés avec
   la caisse (brassin non fini sans vente depuis 10 jours, vide en caisse mais
   pas marqué fini, conditionné jamais vendu, bière vendue sans brassin en

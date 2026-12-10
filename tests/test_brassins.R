@@ -160,8 +160,8 @@ if (!is.null(E)) {
     c("Fini", "En vente", "En garde", "En garde", "En fermentation")))
   ok("Trublion reste « non fini » : le classeur fait foi",
      !get("146", "BIERE_FINIE"))
-  ok("mais les fûts, eux, le retirent (10 j sans vente)",
-     all(E$DB_BIERES$BIERE_FINIE[E$DB_BIERES$ID_BRASSIN %in% "146"]))
+  ok("les fûts suivent aussi le classeur (plus de « fini » d'office)",
+     !any(E$DB_BIERES$BIERE_FINIE[E$DB_BIERES$ID_BRASSIN %in% "146"]))
   ok("la garde en jours", get("146", "JOURS_GARDE") == 24)
   ok("durée de vie d'un brassin fini : première -> dernière vente",
      get("4", "DUREE_VENTE") == 77)
@@ -230,4 +230,86 @@ if (!is.null(E)) {
     ok("fiche d'un brassin sans vente ni recette",
        construit(htmltools::renderTags(fiche_technique_brassin(DB, "149"))))
   } else cat("  ok   graphes ignorés : plotly absent\n")
+}
+
+#### Rapprochement des noms caisse / brassins ####
+
+ok("la clé ignore casse, accents et espaces",
+   cle_nom_biere("Bière  Schieven-Architek") == "biereschievenarchitek")
+R <- rapproche_noms_bieres(
+  c("Schieven Architek", "skieven architek", "Trublion", "Orval", "Suur de BXL",
+    "Suur de Bxl", ""),
+  c("Skieven Architek", "Trublion", "Suur de BXL", "Suur de Bruxelles"))
+ok("Schieven -> Skieven (deux lettres sur seize)",
+   R$BOISSON[R$NOM_CAISSE == "Schieven Architek"] == "Skieven Architek")
+ok("la casse seule ne sépare pas deux noms",
+   R$BOISSON[R$NOM_CAISSE == "skieven architek"] == "Skieven Architek")
+ok("un nom déjà brassé n'est pas touché",
+   !any(R$NOM_CAISSE %in% c("Trublion", "Suur de BXL")))
+ok("une bière invitée trop différente reste à part", !"Orval" %in% R$NOM_CAISSE)
+ok("Suur de Bxl -> Suur de BXL, pas Suur de Bruxelles",
+   R$BOISSON[R$NOM_CAISSE == "Suur de Bxl"] == "Suur de BXL")
+ok("rien à rapprocher : une table vide",
+   nrow(rapproche_noms_bieres(c("A"), c("A"))) == 0)
+
+# Le cas réel : brassins « Skieven Architek », absents de la
+# correspondance, vendus en caisse sous « Schieven Architek ». Il y en a
+# toujours une en cours : le nouveau brassin prend la suite de l'ancien.
+IMPORT2 <- IMPORT[1:2, ] |>
+  mutate(`Numéro de brassin` = c(141, 144),
+         `Nom commercial` = "Skieven Architek",
+         `Date de brassage` = d(c("2026-09-01", "2026-10-01")),
+         `Date de conditionnement` = d(c("2026-09-20", "2026-10-20")),
+         `Volume ST (hL)` = 5,
+         `Date de fin de bière` = d(c("2026-10-19", NA)),
+         `Bière finie?` = c(TRUE, FALSE))
+B2 <- bind_rows(B, construit_brassins(IMPORT2, AUJ))
+PRODUITS2 <- bind_rows(
+  PRODUITS,
+  vente(seq(as.Date("2026-09-22"), as.Date("2026-12-09"), by = "day"),
+        "Schieven Architek", 5))
+joue2 <- function() {
+  env <- new.env(parent = environment())
+  env$DB_BRASSINS <- B2
+  env$NOMEN_BIERES <- NOMEN
+  env$DB_PRODUITS <- PRODUITS2
+  env$DB_DATE <- tibble(DATE = seq(as.Date("2023-01-01"), AUJ, by = "day"))
+  env$today <- function() AUJ
+  res <- try(suppressMessages(utils::capture.output(
+    for (e in as.list(BLOC)) eval(e, envir = env))), silent = TRUE)
+  if (inherits(res, "try-error")) { cat("        ", res, "\n"); return(NULL) }
+  env
+}
+E2 <- joue2()
+ok("le bloc d'import tourne avec le rapprochement", !is.null(E2))
+if (!is.null(E2)) {
+  D2 <- E2$DB_BRASSINS
+  v <- function(id) D2$LITRES_VENDUS[D2$ID_BRASSIN == id]
+  ok("l'ancien Skieven reçoit ses ventes jusqu'à sa fin (28 j × 5 L)",
+     v("141") == 28 * 5)
+  ok("le nouveau prend la suite (51 j × 5 L)", v("144") == 51 * 5)
+  ok("pas d'alerte « nom non relié » pour Skieven",
+     !any(E2$CONTROLE_BRASSINS$CONTROLE == "Nom non relié à la caisse" &
+            E2$CONTROLE_BRASSINS$BIERE == "Skieven Architek"))
+  ok("le rapprochement est signalé pour mémoire",
+     any(E2$CONTROLE_BRASSINS$GRAVITE == "Info" &
+           grepl("Schieven", E2$CONTROLE_BRASSINS$DETAIL)))
+  ok("et toujours l'alerte pour un nom vraiment inconnu",
+     any(E2$CONTROLE_BRASSINS$CONTROLE == "Nom non relié à la caisse" &
+           E2$CONTROLE_BRASSINS$BIERE == "Inconnue"))
+  ok("les fûts reçoivent le Skieven en cours",
+     "144" %in% E2$DB_BIERES$ID_BRASSIN)
+}
+
+#### Les fûts suivent le classeur, avec un avertissement ####
+if (!is.null(E) && requireNamespace("htmltools", quietly = TRUE)) {
+  source("R/boissons.R", encoding = "UTF-8", local = TRUE)
+  source("R/brassins.R", encoding = "UTF-8", local = TRUE)
+  COUL_NEUTRE <- "#8d7b68"
+  niv <- niveau_bieres_actuel(E$DB_BIERES, AUJ)
+  ok("Trublion, sans vente depuis 15 j mais non fini, reste dans les fûts",
+     "146" %in% niv$ID_BRASSIN && niv$JOURS_SANS_VENTE[niv$ID_BRASSIN == "146"] == 15)
+  html <- as.character(htmltools::renderTags(cartes_niveaux_bieres(niv))$html)
+  ok("avec un avertissement sur sa carte et en tête",
+     grepl("plus de vente depuis 15 j", html) && grepl("alert-warning", html))
 }
