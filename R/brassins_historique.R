@@ -261,7 +261,8 @@ bilan_brassins <- function(db_brassins, db_produits, aujourdhui = today()) {
 # Une ligne par anomalie. GRAVITE : « Alerte » (à corriger) ou « À vérifier ».
 controle_brassins <- function(db_brassins, db_produits, nomen = NULL,
                               aujourdhui = today(),
-                              seuil_sans_vente = SEUIL_JOURS_SANS_VENTE) {
+                              seuil_sans_vente = SEUIL_JOURS_SANS_VENTE,
+                              rapprochement = NULL) {
   b <- db_brassins
   fmt <- function(d) format(as.Date(d), "%d/%m/%Y")
   litres <- function(x) paste0(round(x), " L")
@@ -277,10 +278,17 @@ controle_brassins <- function(db_brassins, db_produits, nomen = NULL,
   en_cours <- !b$BIERE_FINIE
   comptoir <- coalesce(b$VOLUME_BRASSIN, 0)
 
+  # Non relié : ni dans CORRESPONDANCE BIERES, ni vendu en caisse sous ce
+  # nom ou un nom proche.
+  caisse <- if (is.null(db_produits)) character() else noms_bieres_caisse(db_produits)
+  hors_nomen <- if (is.null(nomen)) rep(FALSE, nrow(b))
+                else !b$NOM_BRASSIN %in% nomen$NOM_BRASSIN
   res <- list(
-    ligne(is.na(b$BOISSON), "Alerte", "Nom non relié à la caisse",
+    ligne(is.na(b$BOISSON) | (hors_nomen & !b$BOISSON %in% caisse),
+          "Alerte", "Nom non relié à la caisse",
           paste0("« ", b$NOM_BRASSIN, " » est absent de CORRESPONDANCE ",
-                 "BIERES : ses ventes ne lui sont pas rattachées.")),
+                 "BIERES, et aucun nom proche n'est vendu en caisse : ses ",
+                 "ventes ne lui sont pas rattachées.")),
 
     ligne(en_cours & b$LITRES_VENDUS > 0 &
             jours(b$DT_DERNIERE_VENTE) > seuil_sans_vente,
@@ -352,14 +360,89 @@ controle_brassins <- function(db_brassins, db_produits, nomen = NULL,
                         "et non fini à ces dates."))))
   }
 
+  # Pour mémoire : les noms de caisse rapprochés automatiquement.
+  if (!is.null(rapprochement) && nrow(rapprochement) > 0)
+    res <- c(res, list(tibble(
+      GRAVITE = "Info", CONTROLE = "Nom rapproché automatiquement",
+      ID_BRASSIN = NA_character_, BIERE = rapprochement$BOISSON,
+      DETAIL = paste0("« ", rapprochement$NOM_CAISSE, " » en caisse est ",
+                      "rattaché à « ", rapprochement$BOISSON, " ». À ",
+                      "corriger dans la caisse ou dans CORRESPONDANCE ",
+                      "BIERES si ce n'est pas la même bière."))))
+
   out <- bind_rows(res)
   if (nrow(out) == 0)
     return(tibble(GRAVITE = character(), CONTROLE = character(),
                   ID_BRASSIN = character(), BIERE = character(),
                   DETAIL = character()))
   out |>
-    arrange(match(GRAVITE, c("Alerte", "À vérifier")),
+    arrange(match(GRAVITE, c("Alerte", "À vérifier", "Info")),
             desc(suppressWarnings(as.numeric(ID_BRASSIN))))
+}
+
+##### Rapprochement des noms caisse / brassins #####
+
+# Une bière peut porter en caisse un nom un peu différent de celui du
+# classeur : « Schieven Architek » en caisse, « Skieven Architek » dans les
+# brassins. Sans rapprochement, ses ventes ne trouvent jamais leur brassin.
+
+# Tolérance : part de la longueur du nom qui peut différer (lettres changées,
+# ajoutées ou retirées), et jamais moins d'une lettre.
+TOLERANCE_NOM_BIERE <- 0.2
+
+# Clé de comparaison : minuscules, sans accents, lettres et chiffres seuls.
+cle_nom_biere <- function(x) {
+  x <- stringi::stri_trans_general(as.character(x), "Latin-ASCII")
+  gsub("[^a-z0-9]", "", tolower(x))
+}
+
+# Pour chaque nom de la caisse qui n'est pas déjà le nom d'une bière
+# brassée, la bière brassée la plus proche, si elle est assez proche et
+# seule à l'être. Une ligne par nom rapproché : NOM_CAISSE -> BOISSON.
+rapproche_noms_bieres <- function(noms_caisse, noms_brassins,
+                                  tolerance = TOLERANCE_NOM_BIERE) {
+  vide <- tibble(NOM_CAISSE = character(), BOISSON = character(),
+                 DISTANCE = integer())
+  ref <- unique(na.omit(noms_brassins[nzchar(noms_brassins)]))
+  cand <- unique(na.omit(noms_caisse[nzchar(noms_caisse)]))
+  cand <- setdiff(cand, ref)
+  if (!length(ref) || !length(cand)) return(vide)
+
+  cle_ref <- cle_nom_biere(ref)
+  cle_cand <- cle_nom_biere(cand)
+  d <- utils::adist(cle_cand, cle_ref)
+  res <- lapply(seq_along(cand), function(i) {
+    if (!nzchar(cle_cand[i])) return(NULL)
+    meilleur <- min(d[i, ])
+    gagnants <- which(d[i, ] == meilleur)
+    # Une seule bière brassée à cette distance : sinon on ne devine pas.
+    if (length(unique(ref[gagnants])) != 1) return(NULL)
+    seuil <- max(1, floor(tolerance * nchar(cle_cand[i])))
+    if (meilleur > seuil) return(NULL)
+    tibble(NOM_CAISSE = cand[i], BOISSON = ref[gagnants[1]],
+           DISTANCE = as.integer(meilleur))
+  })
+  out <- bind_rows(res)
+  if (nrow(out) == 0) vide else out
+}
+
+# Applique le rapprochement aux lignes de bière de la caisse.
+renomme_bieres_caisse <- function(db_produits, rapprochement) {
+  if (is.null(rapprochement) || nrow(rapprochement) == 0) return(db_produits)
+  db_produits |>
+    left_join(rapprochement |> select(NOM_CAISSE, BOISSON_BRASSIN = BOISSON),
+              by = c("BOISSON" = "NOM_CAISSE")) |>
+    mutate(BOISSON = ifelse(CATEGORIE == "BIÈRES" & !is.na(BOISSON_BRASSIN),
+                            BOISSON_BRASSIN, BOISSON)) |>
+    select(-BOISSON_BRASSIN)
+}
+
+# Noms de bière vendus en caisse (lignes BIÈRES avec un volume).
+noms_bieres_caisse <- function(db_produits) {
+  db_produits |>
+    filter(CATEGORIE == "BIÈRES", !is.na(BOISSON), nzchar(BOISSON)) |>
+    pull(BOISSON) |>
+    unique()
 }
 
 ##### Filtres #####
@@ -733,8 +816,10 @@ table_controles_brassins <- function(ctrl) {
                   Brassin = character(), Bière = character(),
                   Détail = character()))
   ctrl |>
-    transmute(Gravité  = pastille(GRAVITE, ifelse(GRAVITE == "Alerte",
-                                                  COUL_ROUGE, COUL_AMBRE)),
+    transmute(Gravité  = pastille(GRAVITE,
+                                  ifelse(GRAVITE == "Alerte", COUL_ROUGE,
+                                  ifelse(GRAVITE == "Info", "#8d7b68",
+                                         COUL_AMBRE))),
               Contrôle = CONTROLE,
               Brassin  = ifelse(is.na(ID_BRASSIN), "—", paste0("n°", ID_BRASSIN)),
               Bière    = BIERE,

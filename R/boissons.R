@@ -307,6 +307,7 @@ niveau_bieres_actuel <- function(db_bieres,max_date = today()) {
     slice_tail(n = 1) %>%
     ungroup() %>%
     transmute(ID_BRASSIN, BOISSON,
+              JOURS_SANS_VENTE = as.numeric(max_date - DATE),
               VOLUME_TOTAL = VOLUME_BRASSIN_AJUST,
               VOLUME_RESTANT = pmax(0, DIFF),
               PCT = ifelse(VOLUME_BRASSIN_AJUST > 0,

@@ -123,9 +123,9 @@ validations) est signalée dans la trace et n'arrête pas l'import.
 | `DB_OBJECTIFS` | objectif par jour | objectifs mensuels (un onglet par année, `SHEETS_OBJECTIFS`) répartis selon le poids de chaque jour (`calculer_objectifs_journaliers()`) |
 | `DB_TICKET` | chaque ligne de caisse, forme **réduite** | voir ci-dessous |
 | `REF_PRODUITS` | le référentiel des lignes de caisse : produit, catégorie, TVA, volume | idem |
-| `DB_PRODUITS` | ventes par jour × produit, avec le brassin rattaché | export Lightspeed, joint aux brassins actifs ce jour-là |
+| `DB_PRODUITS` | ventes par jour × produit, avec le brassin rattaché | export Lightspeed, joint aux brassins actifs ce jour-là ; un nom de bière proche d'une bière brassée (« Schieven » / « Skieven ») prend son nom (`rapproche_noms_bieres()`, tolérance 20 % des lettres) |
 | `DB_BRASSINS` | une ligne par brassin : dates, volumes, fiche technique, ventes, statut, bilan matière | onglet `IMPORT BRASSINS` (`construit_brassins()`, qui relit les dates fantômes 1899/1900) + correspondance bières + `bilan_brassins()` ; « fini » = la valeur du classeur |
-| `DB_BIERES` | volumes vendus cumulés par brassin, pour le suivi des fûts | `DB_PRODUITS` (bières) × calendrier ; pour les fûts seulement, un fût sans vente depuis 10 jours est réputé fini |
+| `DB_BIERES` | volumes vendus cumulés par brassin, pour le suivi des fûts | `DB_PRODUITS` (bières) × calendrier ; « fini » = la valeur du classeur (un fût sans vente depuis 10 jours reste affiché, avec un avertissement) |
 | `DB_COMPTA` | comptabilité mensuelle par compte | voir [La comptabilité](#la-comptabilité) |
 | `DB_COUTS_TRAVAIL` | heures et coût par jour × secteur × créneau | voir [Le coût du travail](#le-coût-du-travail) |
 | `DB_RESA` | réservations : début, fin, couverts, lieu | historique + calendriers salle et terrasse |

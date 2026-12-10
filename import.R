@@ -746,8 +746,22 @@ DB_OBJECTIFS <- bind_rows(
 ##### DB_BRASSINS ####
 cli::cli_h3("Table DB_BRASSINS")
 
+# Un brassin absent de CORRESPONDANCE BIERES garde son nom commercial : le
+# rapprochement ci-dessous lui trouvera peut-être ses ventes.
 DB_BRASSINS <- DB_BRASSINS %>% 
-  left_join(NOMEN_BIERES, by = "NOM_BRASSIN")
+  left_join(NOMEN_BIERES, by = "NOM_BRASSIN") %>%
+  mutate(BOISSON = coalesce(BOISSON, NOM_BRASSIN))
+
+# Les noms de caisse proches d'une bière brassée (« Schieven » pour
+# « Skieven ») prennent son nom, pour que leurs ventes trouvent le brassin.
+RAPPROCHEMENT_BIERES <- rapproche_noms_bieres(noms_bieres_caisse(DB_PRODUITS),
+                                              DB_BRASSINS$BOISSON)
+DB_PRODUITS <- renomme_bieres_caisse(DB_PRODUITS, RAPPROCHEMENT_BIERES)
+if (nrow(RAPPROCHEMENT_BIERES) > 0)
+  cli::cli_alert_info(paste0("Noms de bière rapprochés : ",
+                             paste0(RAPPROCHEMENT_BIERES$NOM_CAISSE, " -> ",
+                                    RAPPROCHEMENT_BIERES$BOISSON,
+                                    collapse = ", ")))
 
 # Une ligne par date × brassin ; en cas de doublon, le brassin le plus récent.
 DB_BRASSINS_EXP <- DB_BRASSINS %>%
@@ -813,23 +827,17 @@ DB_BIERES <- DB_PRODUITS %>%
          PCT = VOLUME_TOT/VOLUME_BRASSIN_AJUST,
          VOLUME_PAR_JOUR = VOLUME_TOT / NB_JOURS_VENTES)
 
-# Dernier jour de vente de chaque bière en cours
-vec_brassin_bug <- DB_BIERES %>%
-  filter(!BIERE_FINIE) %>%
-  arrange(DATE) %>%
-  group_by(ID_BRASSIN) %>% filter(row_number() == n()) %>% ungroup() %>%
-  filter(today()-DATE > 10) %>% pull(ID_BRASSIN)
-
-# Les fûts seulement : DB_BRASSINS garde la valeur du classeur, et le volet
-# Brassins lève une alerte au-delà de 10 jours sans vente.
-DB_BIERES[DB_BIERES$ID_BRASSIN %in% vec_brassin_bug,"BIERE_FINIE"] <- TRUE
+# « Fini » est la valeur du classeur, pour les fûts comme pour les brassins.
+# Un brassin sans vente depuis 10 jours n'est plus marqué fini d'office : les
+# fûts l'affichent avec un avertissement, le volet Brassins lève une alerte.
 
 ##### Bilan et contrôles des brassins ####
 cli::cli_h3("Bilan des brassins")
 
 DB_BRASSINS <- bilan_brassins(DB_BRASSINS, DB_PRODUITS, today())
 CONTROLE_BRASSINS <- controle_brassins(DB_BRASSINS, DB_PRODUITS, NOMEN_BIERES,
-                                       today())
+                                       today(),
+                                       rapprochement = RAPPROCHEMENT_BIERES)
 
 ##### DB_COUTS_TRAVAIL ####
 cli::cli_h3("Table DB_COUTS_TRAVAIL")

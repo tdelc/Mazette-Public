@@ -228,10 +228,22 @@ cartes_niveaux_bieres <- function(niveaux, db_predict = NULL) {
       left_join(predictions_par_brassin(db_predict), by = "ID_BRASSIN")
   if (!"FIN_EST" %in% names(niveaux)) niveaux$FIN_EST <- as.Date(NA)
   
+  if (!"JOURS_SANS_VENTE" %in% names(niveaux)) niveaux$JOURS_SANS_VENTE <- NA
+  # « Fini » vient du classeur : un fût sans vente depuis longtemps reste
+  # affiché, avec un avertissement, tant qu'il n'y est pas marqué fini.
+  muet <- !is.na(niveaux$JOURS_SANS_VENTE) &
+    niveaux$JOURS_SANS_VENTE > SEUIL_JOURS_SANS_VENTE
+
   carte <- function(i) {
     pct <- max(0, min(100, round(niveaux$PCT[i])))
-    couleur <- if (pct < 20) COUL_ROUGE else if (pct < 40) COUL_AMBRE else COUL_VERT
-    ech <- etiquette_fin_fut(niveaux$FIN_EST[i])
+    couleur <- if (muet[i]) COUL_NEUTRE
+               else if (pct < 20) COUL_ROUGE else if (pct < 40) COUL_AMBRE
+               else COUL_VERT
+    ech <- if (muet[i])
+      list(texte = paste0("⚠ plus de vente depuis ", niveaux$JOURS_SANS_VENTE[i],
+                          " j : fini ? (à marquer dans le classeur)"),
+           couleur = COUL_ROUGE)
+    else etiquette_fin_fut(niveaux$FIN_EST[i])
     
     div(
       class = "fut-carte",
@@ -254,7 +266,13 @@ cartes_niveaux_bieres <- function(niveaux, db_predict = NULL) {
     )
   }
   
-  div(class = "fut-grid", lapply(seq_len(nrow(niveaux)), carte))
+  tagList(
+    if (any(muet))
+      div(class = "alert alert-warning py-2 small",
+          sum(muet), " bière(s) sans vente depuis plus de ",
+          SEUIL_JOURS_SANS_VENTE, " jours, mais pas marquée(s) « fini » ",
+          "dans le classeur (colonne Bière finie?)."),
+    div(class = "fut-grid", lapply(seq_len(nrow(niveaux)), carte)))
 }
 
 # Volume restant et sa prédiction.
