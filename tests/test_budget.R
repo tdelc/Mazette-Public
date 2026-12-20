@@ -57,6 +57,16 @@ ok("prepare_jours : Jour/Soir manquants recomposés",
    proche(j3$Jour[1] + j3$Soir[1], j3$CA_HTVA[1]) &&
      proche(j3$Jour[1], jours$Jour[1]))
 
+# Cache de l'import de main : Jour + Soir vaut le TVAC. La sortie revient au
+# HTVA, part du midi intacte, et la base de projection aussi.
+k4 <- kpi |> mutate(Jour = Jour * 1.15, Soir = Soir * 1.15)
+j4 <- prepare_jours(k4)
+ok("prepare_jours : Jour + Soir recalé sur CA_HTVA",
+   proche(j4$Jour + j4$Soir, j4$CA_HTVA) && proche(j4$Jour, jours$Jour))
+ok("base_cellules : total = CA HTVA même si la source est au TVAC",
+   proche(sum(base_cellules(j4 |> filter(ANNEE == 2026))$CA_BASE),
+          sum(j4$CA_HTVA[j4$ANNEE == 2026]), 1e-4))
+
 #### 2. Évaluation ####
 
 e_vrai <- evalue_ratios(jours, VRAIS, "vrais")

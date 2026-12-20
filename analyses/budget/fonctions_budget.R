@@ -42,7 +42,8 @@ charge_tables_budget <- function(tables = c("DB_KPI_SIMPLE", "DB_OBJECTIFS"),
 # Une ligne par jour calendaire, de date_min à date_max : un jour sans ligne
 # dans DB_KPI_SIMPLE est un jour fermé (CA 0). Jour / Soir manquants (jour
 # sans ticket mais avec CA, une facture par exemple) : on reprend la part du
-# midi moyenne du même mois x jour de semaine.
+# midi moyenne du même mois x jour de semaine. Jour + Soir vaut toujours
+# CA_HTVA en sortie.
 prepare_jours <- function(kpi, date_min = min(kpi$DATE),
                           date_max = max(kpi$DATE)) {
   base <- kpi |>
@@ -70,8 +71,15 @@ prepare_jours <- function(kpi, date_min = min(kpi$DATE),
     mutate(PART_JOUR = coalesce(PART_JOUR, part_globale),
            a_refaire = is.na(Jour) | is.na(Soir) | (OUVERT & Jour + Soir <= 0),
            Jour = if_else(a_refaire, CA_HTVA * PART_JOUR, Jour),
-           Soir = if_else(a_refaire, CA_HTVA - Jour, Soir)) |>
-    select(-PART_JOUR, -a_refaire)
+           Soir = if_else(a_refaire, CA_HTVA - Jour, Soir),
+           # Règle de trois : Jour + Soir = CA_HTVA, quoi que vaille la
+           # source. Un cache fait par l'import de main recale Jour / Soir sur
+           # le CA TVAC (corrigé dans dev, cf. recaler_repartitions()) : sans
+           # ceci, les cellules sommeraient au TVAC.
+           TOTAL = Jour + Soir,
+           Jour = if_else(TOTAL > 0, CA_HTVA * Jour / TOTAL, CA_HTVA * 0.5),
+           Soir = CA_HTVA - Jour) |>
+    select(-PART_JOUR, -a_refaire, -TOTAL)
 }
 
 # Le jour de semaine en facteur lisible, pour les tableaux.
