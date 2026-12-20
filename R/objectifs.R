@@ -36,8 +36,14 @@ legende_objectif <- function() {
   )
 }
 
+# Poids de chaque jour de la semaine (lundi -> dimanche) dans l'objectif
+# mensuel. Normalisés à l'usage : seule la proportion compte. Pour les revoir :
+# analyses/budget/01_ratios_semaine.R.
+RATIOS_OBJECTIF_SEMAINE <- c(0, 0.065, 0.1, 0.125, 0.21, 0.29, 0.21)
+
 # Objectifs journaliers d'un mois, répartis selon le poids de chaque jour.
-calculer_objectifs_journaliers <- function(annee, mois, ca_htva, ca_tvac) {
+calculer_objectifs_journaliers <- function(annee, mois, ca_htva, ca_tvac,
+                                           ratios = RATIOS_OBJECTIF_SEMAINE) {
   jours_dans_mois <- seq(ymd(paste(annee, mois, 1)),by = "day",
                          length.out = days_in_month(ymd(paste(annee, mois, 1))))
   
@@ -52,7 +58,7 @@ calculer_objectifs_journaliers <- function(annee, mois, ca_htva, ca_tvac) {
   )
   
   INFO_OBJECTIFS <- tibble(JOUR_SEMAINE = 1:7,
-                           OBJECTIF_PCT = c(0,0.065,0.1,0.125,0.21,0.29,0.21))
+                           OBJECTIF_PCT = ratios)
   
   jours_data <- left_join(jours_data, INFO_OBJECTIFS, by = c("JOUR_SEMAINE" = "JOUR_SEMAINE")) %>%
     mutate(OBJECTIF_PCT = OBJECTIF_PCT/sum(OBJECTIF_PCT)) %>%
