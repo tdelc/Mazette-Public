@@ -99,6 +99,22 @@ La marge vient de la comptabilité, qui est mensuelle : elle s'arrête au
 dernier mois comptabilisé. Un bandeau prévient si des mois récents sont
 douteux ou ont été écartés dans Compta.
 
+### Budget
+
+Tous les postes face au budget du classeur, hors TVA : CA, subsides, matières,
+rémunérations, frais généraux, taxes, charges financières, amortissements.
+
+- **Le mois** : une phrase de résumé, le budget à date, le réel, l'écart et la
+  fin de mois attendue pour chaque poste, puis ce qui éloigne du résultat
+  prévu, et les semaines (CA, travail, achats facturés).
+- **L'année** : l'effet de chaque poste sur le résultat, mois par mois, et où
+  l'année atterrirait si le reste se passait comme au budget.
+
+Un montant **estimé** n'est pas encore comptabilisé : il vient des heures
+pointées, ou du niveau habituel. Un montant **provisoire** est celui d'un mois
+qui vient de finir. Les matières sont jugées à CA égal : en acheter plus parce
+qu'on vend plus n'est pas un dépassement.
+
 ### Boissons
 
 - **Boissons** : la consommation d'une semaine, comparée à la précédente —

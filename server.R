@@ -20,11 +20,17 @@ VERSION_DONNEES <- reactiveVal(0L)
 # partagé : une validation se voit dans toutes les sessions.
 VALIDATIONS <- reactiveVal(validations_chargees(ENV_DONNEES))
 
+# Le budget de tous les postes (cf. R/budget.R), partagé : NULL tant que le
+# cache n'en porte pas.
+BUDGET <- reactiveVal(budget_charge(ENV_DONNEES))
+
 # Ce qu'il y a à faire quand les tables ont été remplacées, d'où que vienne
 # le remplacement.
 donnees_remplacees <- function(res) {
   DONNEES <<- res
   VALIDATIONS(validations_chargees(ENV_DONNEES))
+  # load() n'efface rien : un budget lu à la main survit à un cache sans budget.
+  BUDGET(budget_charge(ENV_DONNEES))
   VERSION_DONNEES(isolate(VERSION_DONNEES()) + 1L)
 }
 
@@ -2097,6 +2103,106 @@ server <- function(input, output, session) {
                     serie = serie_annee(), serie_m1 = serie_annee_m1())
   })
   
+  #### Volet "Budget" ####
+
+  # Toujours HTVA : le budget l'est.
+  bud_ca_jour <- reactive(
+    DB_KPI_SIMPLE %>% transmute(DATE, CA = CA_HTVA))
+  bud_travail_jour <- reactive(
+    DB_COUTS_TRAVAIL %>% group_by(DATE) %>%
+      summarise(COUT = sum(COUT_TRAVAIL, na.rm = TRUE), .groups = "drop"))
+
+  # Les mois écartés dans Compta, ou rejetés à la main, sont estimés.
+  bud_reels <- reactive({
+    d <- compta_si_dispo()
+    topo <- if (is.null(d)) NULL else compta_topo()
+    reels_mensuels(ecarte_mois(d, topo$PERIODE[topo$ETAT == "rejete"])) %>%
+      marque_fiables(floor_date(max(date_veille, today() - 1), "month"),
+                     valides = topo$PERIODE[topo$ETAT == "valide"])
+  })
+
+  output$bud_bandeau <- renderUI({
+    if (!is.null(BUDGET())) return(NULL)
+    tagList(
+      bandeau_alerte(
+        TRUE,
+        paste("Les données chargées datent d'un import qui ne lisait que",
+              "l'objectif de CA. Le bouton lit les autres postes dans le",
+              "classeur, sans rien y écrire."),
+        titre = "Le budget n'est pas encore chargé", couleur = COUL_AMBRE,
+        icone = "bullseye"),
+      actionButton("bud_lire", "Lire le budget dans le classeur",
+                   class = "btn-primary mb-3"))
+  })
+
+  observeEvent(input$bud_lire, {
+    show_modal_spinner(spin = "half-circle", color = COUL_BRUN,
+                       text = "Lecture du budget…")
+    b <- try(lit_budget_distant(), silent = TRUE)
+    remove_modal_spinner()
+    if (inherits(b, "try-error") || !nrow(b)) {
+      showNotification(
+        paste("Lecture impossible :",
+              if (inherits(b, "try-error"))
+                conditionMessage(attr(b, "condition")) else "aucun budget trouvé"),
+        type = "error", duration = 12)
+      return()
+    }
+    assign("DB_BUDGET", b, envir = ENV_DONNEES)
+    BUDGET(b)
+  })
+
+  observe({
+    req(ONGLETS_PRETS())
+    b <- req(BUDGET())
+    mois <- rev(sort(unique(b$PERIODE[b$PERIODE <= date_veille])))
+    req(length(mois) > 0)
+    updateSelectInput(session, "bud_mois",
+                      choices = setNames(as.character(mois),
+                                         etiquette_periode(mois)))
+    updateSelectInput(session, "bud_annee", choices = unique(year(mois)))
+  })
+
+  bud_mois_val <- reactive({
+    m <- suppressWarnings(as.Date(req(input$bud_mois)))
+    req(!is.na(m)); m
+  })
+  bud_annee_val <- reactive({
+    a <- suppressWarnings(as.integer(req(input$bud_annee)))
+    req(!is.na(a)); a
+  })
+
+  bud_situation <- reactive({
+    situation_mois(bud_mois_val(), date_veille, req(BUDGET()), DB_OBJECTIFS,
+                   bud_reels(), bud_ca_jour(), bud_travail_jour())
+  })
+  bud_situations <- reactive({
+    situation_annee(bud_annee_val(), date_veille, req(BUDGET()), DB_OBJECTIFS,
+                    bud_reels(), bud_ca_jour(), bud_travail_jour())
+  })
+
+  output$bud_phrase <- renderText(phrase_budget(req(bud_situation())))
+  output$bud_kpi    <- renderUI(kpi_budget(req(bud_situation())))
+  output$bud_table  <- renderUI(table_budget_mois(req(bud_situation())))
+  output$bud_ecarts <- renderPlotly(graph_ecarts_budget(req(bud_situation())))
+  output$bud_semaines <- renderUI({
+    m <- bud_mois_val()
+    table_budget_semaines(semaines_budget(
+      m, date_veille, req(BUDGET()), DB_OBJECTIFS, bud_reels(), bud_ca_jour(),
+      bud_travail_jour(),
+      achats_par_jour(if (exists("DB_ECRITURES")) DB_ECRITURES, m)))
+  })
+
+  output$bud_annee_kpi <- renderUI(
+    kpi_budget_annee(bud_situations(), req(BUDGET()), bud_annee_val()))
+  output$bud_annee_table <- renderUI(table_budget_annee(bud_situations()))
+  output$bud_cumul <- renderPlotly({
+    p <- req(input$bud_cumul_poste)
+    lib <- c(setNames(POSTES_BUDGET$LIBELLE, POSTES_BUDGET$POSTE), SOLDES_BUDGET)
+    graph_cumul_budget(
+      cumul_annee(bud_situations(), req(BUDGET()), bud_annee_val(), p), lib[[p]])
+  })
+
   # #### Volet "Planning" ####
   # DB_HEURES_PLANNING est optionnelle : NULL en son absence.
   PLANNING_BRUT <- reactive({
