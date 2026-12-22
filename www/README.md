@@ -13,3 +13,6 @@ c'est les refaire.
 La feuille est servie **versionnée** (`feuille_versionnee()` dans `ui.R`) :
 sans ça, un navigateur qui l'a déjà en cache garde l'ancienne après un
 déploiement, et le défaut qu'on vient de corriger reste à l'écran.
+
+`usage.js` annonce à Shiny les gestes de la personne connectée, pour le journal
+d'usage (`R/usage.R`). Il n'est servi que si `PATH_USAGE` est déclaré.

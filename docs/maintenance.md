@@ -11,6 +11,7 @@ automatique, Odoo, hébergement, accès, et que faire quand ça casse.
 - [Héberger sur Posit Connect](#héberger-sur-posit-connect)
 - [Mots de passe et profils](#mots-de-passe-et-profils)
 - [Trancher un mois douteux](#trancher-un-mois-douteux)
+- [Suivre l'usage du dashboard](#suivre-lusage-du-dashboard)
 - [Gestes courants](#gestes-courants)
 - [Quand ça casse](#quand-ça-casse)
 - [Installer de zéro](#installer-de-zéro)
@@ -48,6 +49,7 @@ calendriers iCal ──────┘   (GitHub Actions,     (dossier Drive)   
 | `PATH_DRIVE` | identifiant du dossier Drive où déposer les caches | partout |
 | `ID_DRIVE_PATHS` | identifiant du classeur d'index `PATHS` | partout |
 | `PATH_VALIDATION_COMPTA` | identifiant du classeur des décisions sur les mois | PC, hébergeur |
+| `PATH_USAGE` | facultatif : identifiant du classeur du journal d'usage | hébergeur |
 | `ODOO_URL`, `ODOO_DB`, `ODOO_LOGIN`, `ODOO_CLE_API` | l'accès à Odoo (cf. [Odoo](#odoo)) | partout |
 | `GH_TOKEN_IMPORT` | jeton GitHub pour lancer l'import depuis le dashboard | hébergeur |
 | `GH_DEPOT`, `GH_REF` | facultatifs : `tdelc/Mazette-Public` et `main` par défaut | hébergeur |
@@ -69,7 +71,7 @@ ignoré par git). **Toute personne qui a cette URL a accès aux fichiers** :
 gardez-la privée.
 
 Chaque fichier lu doit être **partagé avec l'adresse du compte de service**,
-comme avec un collègue : en lecture, sauf les deux classeurs qu'il écrit.
+comme avec un collègue : en lecture, sauf les classeurs qu'il écrit.
 
 ### Le classeur d'index `PATHS`
 
@@ -90,8 +92,8 @@ source, c'est changer une ligne.
 | `ID_ODOO_ECRITURES` | facultatif : un export Odoo, si l'API n'est pas configurée | lecture |
 | `ID_MAZETTE_2023`, `ID_MAZETTE_2025` | les archives de caisse 2023-2025 | lecture |
 
-Le classeur des décisions (`PATH_VALIDATION_COMPTA`) est lui aussi partagé en
-**éditeur**.
+Le classeur des décisions (`PATH_VALIDATION_COMPTA`) et celui du journal
+d'usage (`PATH_USAGE`) sont eux aussi partagés en **éditeur**.
 
 ### Le classeur principal
 
@@ -355,6 +357,45 @@ corriger à la main. Une décision cesse de s'appliquer quand le CA ou le nombre
 de comptes du mois change ; si ces deux colonnes sont vides, elle s'applique
 toujours. Si l'écriture échoue (classeur non partagé en éditeur), rien ne
 change à l'écran et un message le dit.
+
+---
+
+## Suivre l'usage du dashboard
+
+Le dashboard peut noter qui ouvre quoi, une ligne par geste, à partir de la
+connexion. Pour l'allumer :
+
+1. créer un Google Sheet vide et le partager en **éditeur** avec le compte de
+   service ;
+2. déclarer son identifiant dans `PATH_USAGE`, chez l'hébergeur seulement (sur
+   le PC de développement, vos essais rempliraient le journal) ;
+3. relancer l'application.
+
+L'onglet `USAGE` se crée au premier envoi. Retirer la variable éteint tout.
+
+| Colonne | Contenu |
+|---|---|
+| `JOUR`, `HEURE` | à l'heure de Bruxelles |
+| `QUI`, `ROLE` | le `nom` et le `role` du mot de passe utilisé |
+| `SESSION` | un code par ouverture du dashboard, pour regrouper les gestes d'une visite |
+| `ACTION` | `connexion`, `onglet`, `filtre`, `bouton`, `section` (un volet déplié), `fin` |
+| `ONGLET`, `SOUS_ONGLET` | où la personne se trouvait |
+| `CIBLE` | le filtre, le bouton ou la section |
+
+- **Un nom = un mot de passe.** Deux personnes qui partagent le même mot de
+  passe sont confondues.
+- **Les valeurs ne sont pas notées** : on sait que « Période » a été changé, pas
+  la période choisie.
+- **Aucun ralentissement attendu** : les lignes attendent en mémoire et partent
+  toutes les cinq minutes, ou à la fermeture d'un écran, depuis un processus
+  séparé. Un redémarrage peut en perdre quelques-unes.
+- Si Google refuse, les lignes sont gardées (5 000 au plus) et l'envoi est
+  retenté ; la cause est dans les journaux de l'hébergeur (« Journal d'usage
+  non envoyé »).
+- **Pour lire le journal** : *Insertion → Tableau croisé dynamique*, `ONGLET` en
+  lignes, `QUI` en colonnes, `SESSION` en valeurs avec `COUNTUNIQUE`. On obtient
+  le nombre de visites par onglet et par personne.
+- Le journal est nominatif : prévenez les personnes concernées.
 
 ---
 

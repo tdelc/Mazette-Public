@@ -1665,6 +1665,8 @@ ui <- page_fluid(
   entete_application(),
   tags$head(tags$link(rel = "stylesheet", type = "text/css",
                       href = feuille_versionnee("style.css"))),
+  # Le journal d'usage, si PATH_USAGE est déclaré (cf. R/usage.R).
+  tags$head(script_usage(feuille_versionnee("usage.js"))),
   div(id = "login_screen", ui_login()),
   shinyjs::hidden(div(id = "app_screen", ui_app()))
 )

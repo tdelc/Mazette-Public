@@ -42,6 +42,7 @@ jobs:
             any::htmltools
             any::DT
             any::plotly
+            any::callr
 
       # Une seule exécution : on garde sa sortie, et le résumé la relit. La
       # relancer pour l'afficher doublerait le temps et pourrait, sur un

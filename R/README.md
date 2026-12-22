@@ -14,6 +14,7 @@ Chaque fichier s'ouvre sur un commentaire qui dit son rôle.
 |---|---|
 | `acces.R` | onglets (`ONGLETS`), profils (`PROFILS`), droits. Les fonctions `ui_*()` y sont désignées par leur **nom**, en chaîne |
 | `connect.R` | quel cache charger, et les tables enregistrées (`TABLES_DASHBOARD`, `TABLES_OPTIONNELLES`) |
+| `usage.R` | le journal d'usage (avec `www/usage.js`) et son envoi par un autre processus |
 | `fraicheur.R`, `import_distant.R` | la date des données ; le déclenchement de l'import sur GitHub |
 | `donnees.R` | stockage réduit des tickets, nomenclature et TVA des produits |
 | `date.R` | calendrier de référence et `parse_date_souple()`, LE parseur de dates |

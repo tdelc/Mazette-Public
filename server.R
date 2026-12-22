@@ -114,6 +114,9 @@ server <- function(input, output, session) {
     # d'input sont traités avant l'insertion des onglets du même flush.
     session$onFlushed(function() ONGLETS_PRETS(TRUE), once = TRUE)
 
+    # Le journal d'usage de cette personne (cf. R/usage.R).
+    suit_usage(input, session, acces)
+
     shinyjs::hide("login_screen")
     shinyjs::show("app_screen")
   })
