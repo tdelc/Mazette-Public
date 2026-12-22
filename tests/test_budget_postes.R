@@ -177,28 +177,54 @@ ok("au-delà il est rouge", couleur_budget(v)[v$POSTE == "REMUNERATION"] == COUL
 ok("la phrase nomme ce qui pèse",
    grepl("Ce qui pèse : rémunérations", phrase_budget(s9), fixed = TRUE))
 
-#### Les semaines ####
-sem <- function(m, achats = NULL)
-  semaines_budget(as.Date(m), A_DATE, budget, objectifs, f, ca_jour, travail, achats)
-w <- sem("2026-09-01")
-ok("les semaines font le mois, budget et réel",
-   proche(c(sum(w$B_CA), sum(w$B_TRAVAIL), sum(w$CA), sum(w$TRAVAIL)),
-          c(40000, 20000, 44000, 21000)))
-w <- sem("2026-11-01")
-ok("une semaine à venir garde son budget, sans réel",
-   { x <- w[!w$ENTAMEE, ]; nrow(x) > 0 && all(is.na(x$CA)) && all(x$B_CA > 0) })
-ok("un bout de semaine fermé n'a pas de ligne", !as.Date("2026-11-30") %in% w$DU)
-ecr <- tibble(DATE = as.Date(c("2026-11-03", "2026-11-04", "2026-10-03")),
-              COMPTE = c("600200", "610010", "600200"),
-              DEBIT = c(500, 900, 700), CREDIT = c(50, 0, 0))
-ok("seuls les achats du mois sont comptés, notes de crédit déduites",
-   sum(sem("2026-11-01", achats_par_jour(ecr, COURANT))$ACHATS, na.rm = TRUE) == 450)
-ok("pas de grand livre avant la bascule",
-   is.null(achats_par_jour(ecr, as.Date("2026-05-01"))))
-
 #### L'année ####
 an <- situation_annee(2026, A_DATE, budget, objectifs, f, ca_jour, travail)
 ok("un bloc par mois entamé", n_distinct(an$PERIODE) == 11)
+
+#### Le trimestre ####
+val <- function(t, p, col) t[[col]][t$POSTE == p]
+somme_mois <- function(m, p, col)
+  sum(an[[col]][an$POSTE == p & an$PERIODE %in% as.Date(m)])
+t3 <- situation_trimestre("2026-07-01", an, budget)
+T3 <- c("2026-07-01", "2026-08-01", "2026-09-01")
+ok("un trimestre a les lignes d'un mois, dans le même ordre",
+   identical(t3$POSTE, s9$POSTE))
+ok("un trimestre fini est la somme de ses trois mois",
+   all(vapply(t3$POSTE, function(p)
+     proche(c(val(t3, p, "REEL"), val(t3, p, "BUDGET_DATE")),
+            c(somme_mois(T3, p, "REEL"), somme_mois(T3, p, "BUDGET_DATE"))), TRUE)))
+ok("son budget à date est son budget entier",
+   t3$FINI[1] && proche(t3$BUDGET, t3$BUDGET_DATE))
+t4 <- situation_trimestre("2026-10-01", an, budget)
+ok("un mois à venir entre dans le budget, pas dans le réel",
+   !t4$FINI[1] && proche(val(t4, "CA", "BUDGET"), 3 * 40000) &&
+     proche(val(t4, "CA", "REEL"),
+            somme_mois(c("2026-10-01", "2026-11-01"), "CA", "REEL")))
+ok("et la fin de trimestre le compte au budget, soldes compris",
+   proche(c(val(t4, "CA", "FINAL"), val(t4, "RESULTAT", "FINAL")),
+          c(somme_mois(c("2026-10-01", "2026-11-01"), "CA", "FINAL") + 40000,
+            somme_mois(c("2026-10-01", "2026-11-01"), "RESULTAT", "FINAL") + RES)))
+ok("les postes du trimestre font son résultat",
+   { x <- t4[t4$POSTE %in% POSTES_BUDGET$POSTE, ]
+     proche(sum(x$SENS * x$FINAL), val(t4, "RESULTAT", "FINAL")) &&
+       proche(sum(x$SENS * x$BUDGET), 3 * RES) })
+ok("un mois estimé rend le trimestre estimé",
+   val(t4, "RESULTAT", "STATUT") == "Estimé" && val(t4, "CA", "STATUT") == "Caisse")
+x <- an; x$STATUT[x$POSTE == "GENERAUX" & x$PERIODE %in% as.Date(T3)] <-
+  c("Comptabilisé", "Comptabilisé", "Estimé")
+ok("la source dit quel mois est estimé",
+   val(situation_trimestre("2026-07-01", x, budget), "GENERAUX", "SOURCE") ==
+     "sept. seulement")
+ok("les matières se jugent au CA du trimestre",
+   proche(val(t3, "MATIERES", "ATTENDU"),
+          3 * 8000 * val(t3, "CA", "REEL") / (3 * 40000)))
+ok("la phrase nomme le trimestre",
+   startsWith(phrase_budget(t3, "trimestre"), "T3 2026 : ") &&
+     startsWith(phrase_budget(t4, "trimestre"), "T4 2026, au "))
+ok("un trimestre à venir n'a pas de situation",
+   is.null(situation_trimestre("2027-01-01", an, budget)))
+
+#### Le cumul ####
 cu <- cumul_annee(an, budget, 2026)
 ok("le budget couvre les douze mois", nrow(cu) == 12 && proche(tail(cu$CUMUL_BUDGET, 1), 12 * RES))
 ok("décembre atterrit au budget",

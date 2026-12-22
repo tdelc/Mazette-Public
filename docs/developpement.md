@@ -73,7 +73,7 @@ serveur va dans `R/` ou `global.R`, jamais dans `ui.R`.
 | `date.R` | calendrier de référence, `parse_date_souple()` |
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tuiles, couleurs d'objectif, zones d'alerte, tri des tableaux |
 | `maintenant.R`, `details.R`, `historique.R`, `annee.R`, `comparaison.R` | les volets de ventes |
-| `budget.R` | le volet Budget : lecture du budget mensuel, réel ou estimation par poste, semaines, année |
+| `budget.R` | le volet Budget : lecture du budget mensuel, réel ou estimation par poste, mois, trimestre, année |
 | `boissons.R`, `brassins.R`, `brassins_historique.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R` | boissons, fûts, nourriture |
 | `simulation.R`, `reservations.R` | les volets du même nom |
 | `travail.R`, `sources_travail.R`, `planning.R` | heures, coût du travail, planning |
@@ -255,13 +255,11 @@ au CA seul. Les trois marges sont recalculées au même endroit dans
 la même date. Le CA vient toujours de la caisse, comme l'objectif de l'onglet
 Maintenant : le résultat peut donc différer légèrement de celui de Compta. Un
 poste est jugé comptabilisé un par un (`marque_fiables()`, mêmes seuils que
-`periodes_improbables()`) ; sinon il est estimé :
+`periodes_improbables()`) ; sinon il est estimé,
+cf. [`budget.md`](budget.md), qui donne aussi les choix faits.
 
-| Poste | Estimation |
-|---|---|
-| Rémunérations | coût des heures pointées × calage (médiane, sur 6 mois fiables, du rapport comptabilité / heures) |
-| Matières | part habituelle du CA × CA encaissé |
-| Autres | niveau mensuel habituel, au prorata des jours |
+`situation_trimestre()` additionne les mois et ajoute, pour la fin de
+trimestre, le budget des mois à venir.
 
 Le calage ne sert qu'ici : `DB_COUTS_TRAVAIL` n'est jamais corrigé.
 « Frais généraux » est le seul compte 61, comme dans le classeur ; Compta y

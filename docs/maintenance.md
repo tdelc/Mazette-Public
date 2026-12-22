@@ -371,31 +371,9 @@ connexion. Pour l'allumer :
    le PC de développement, vos essais rempliraient le journal) ;
 3. relancer l'application.
 
-L'onglet `USAGE` se crée au premier envoi. Retirer la variable éteint tout.
-
-| Colonne | Contenu |
-|---|---|
-| `JOUR`, `HEURE` | à l'heure de Bruxelles |
-| `QUI`, `ROLE` | le `nom` et le `role` du mot de passe utilisé |
-| `SESSION` | un code par ouverture du dashboard, pour regrouper les gestes d'une visite |
-| `ACTION` | `connexion`, `onglet`, `filtre`, `bouton`, `section` (un volet déplié), `fin` |
-| `ONGLET`, `SOUS_ONGLET` | où la personne se trouvait |
-| `CIBLE` | le filtre, le bouton ou la section |
-
-- **Un nom = un mot de passe.** Deux personnes qui partagent le même mot de
-  passe sont confondues.
-- **Les valeurs ne sont pas notées** : on sait que « Période » a été changé, pas
-  la période choisie.
-- **Aucun ralentissement attendu** : les lignes attendent en mémoire et partent
-  toutes les cinq minutes, ou à la fermeture d'un écran, depuis un processus
-  séparé. Un redémarrage peut en perdre quelques-unes.
-- Si Google refuse, les lignes sont gardées (5 000 au plus) et l'envoi est
-  retenté ; la cause est dans les journaux de l'hébergeur (« Journal d'usage
-  non envoyé »).
-- **Pour lire le journal** : *Insertion → Tableau croisé dynamique*, `ONGLET` en
-  lignes, `QUI` en colonnes, `SESSION` en valeurs avec `COUNTUNIQUE`. On obtient
-  le nombre de visites par onglet et par personne.
-- Le journal est nominatif : prévenez les personnes concernées.
+L'onglet `USAGE` se crée au premier envoi. Retirer la variable éteint tout. Ce
+qui est noté, comment le lire et ses limites :
+[`journal-usage.md`](journal-usage.md).
 
 ---
 
