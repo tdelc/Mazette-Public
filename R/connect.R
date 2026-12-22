@@ -18,6 +18,7 @@ TABLES_DASHBOARD <- c(
 # sans bloquer l'import tant qu'elle manque.
 TABLES_OPTIONNELLES <- c(
   "DB_HEURES_PLANNING",  # heures planifiées par jour x service (cf. R/planning.R)
+  "DB_BUDGET",           # budget par mois x poste (cf. R/budget.R)
   "DB_ONSS",             # heures et coût de paie par mois x secteur (cf. R/sources_travail.R)
   "CONTROLE_ONSS",       # contrôle de lecture du fichier de paie
   "CONTROLE_ODOO",       # contrôle de lecture des écritures Odoo

@@ -30,9 +30,8 @@ IMPORT_BIERES_CORRESPONDANCE <- read_excel(path_mazette,sheet = "CORRESPONDANCE 
 SHEET_PASS <- "IMPORT PASS NEW"
 
 # Un onglet d'objectifs par année ; « IMPORT OBJECTIFS » tout court est 2024.
-SHEETS_OBJECTIFS <- c("IMPORT OBJECTIFS", "IMPORT OBJECTIFS 2022",
-                      "IMPORT OBJECTIFS 2023", "IMPORT OBJECTIFS 2025",
-                      "IMPORT OBJECTIFS 2026")
+# Ajouter l'onglet « IMPORT OBJECTIFS 2027 » au classeur suffit.
+SHEETS_OBJECTIFS <- onglets_objectifs(excel_sheets(path_mazette))
 
 vec_sheets <- c("DB JOURS","IMPORT OLD DATA","IMPORT BRASSINS",
                 "IMPORT LIGHTSPEED","IMPORT TICKET","IMPORT CAISSE",
@@ -730,6 +729,22 @@ DB_KPI_SIMPLE <- DB_JOURS %>%
 # Toutes sur CA_HTVA : cf. recaler_repartitions() (R/donnees.R).
 
 DB_KPI_SIMPLE <- recaler_repartitions(DB_KPI_SIMPLE)
+
+##### DB_BUDGET #####
+cli::cli_h3("Table DB_BUDGET")
+
+# Tous les postes des mêmes onglets, au mois (cf. R/budget.R). Une table
+# facultative : une lecture ratée n'arrête pas l'import.
+tryCatch({
+  DB_BUDGET <- construit_budget(DB_sheets[SHEETS_OBJECTIFS])
+  CTRL_BUDGET <- controle_budget(DB_BUDGET)
+  for (i in seq_len(nrow(CTRL_BUDGET))) with(CTRL_BUDGET[i, ], {
+    msg <- paste0("Budget ", ANNEE, " : ", POSTES, " postes, résultat ",
+                  round(RECALCUL), " € (classeur : ", round(CLASSEUR), " €)")
+    if (OK) cli::cli_alert_success(msg) else cli::cli_alert_warning(msg)
+  })
+}, error = function(e)
+  cli::cli_alert_warning("Budget : lecture impossible — {conditionMessage(e)}"))
 
 ##### DB_OBJECTIFS #####
 cli::cli_h3("Table DB_OBJECTIFS")

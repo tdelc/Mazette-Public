@@ -28,6 +28,7 @@ ONGLETS <- tibble::tribble(
   "tab_detail",       "Ventes",            "magnifying-glass-chart",  "ui_detail",
   "tab_historique",   "Historique",         "chart-line",              "ui_historique",
   "tab_annee",        "Année",              "calendar-check",          "ui_annee",
+  "tab_budget",       "Budget",             "bullseye",                "ui_budget",
   "tab_boissons",     "Boissons",           "champagne-glasses",       "ui_boissons",
   "tab_nourriture",   "Nourriture",         "utensils",                "ui_nourriture",
   "tab_simulation",   "Simulation",         "sliders",                 "ui_simulation",
@@ -49,7 +50,7 @@ PROFILS <- list(
   admin     = "*",
   
   support   = c("tab_maintenant", "tab_detail", "tab_historique", "tab_annee",
-              "tab_boissons", "tab_nourriture",
+              "tab_budget", "tab_boissons", "tab_nourriture",
               "tab_simulation", "tab_travail", "tab_planning", "tab_compta",
               "tab_comparaison"),
   

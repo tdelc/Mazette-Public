@@ -73,6 +73,7 @@ serveur va dans `R/` ou `global.R`, jamais dans `ui.R`.
 | `date.R` | calendrier de référence, `parse_date_souple()` |
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tuiles, couleurs d'objectif, zones d'alerte, tri des tableaux |
 | `maintenant.R`, `details.R`, `historique.R`, `annee.R`, `comparaison.R` | les volets de ventes |
+| `budget.R` | le volet Budget : lecture du budget mensuel, réel ou estimation par poste, semaines, année |
 | `boissons.R`, `brassins.R`, `brassins_historique.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R` | boissons, fûts, nourriture |
 | `simulation.R`, `reservations.R` | les volets du même nom |
 | `travail.R`, `sources_travail.R`, `planning.R` | heures, coût du travail, planning |
@@ -139,6 +140,7 @@ manque.
 | Table | Contenu |
 |---|---|
 | `DB_ECRITURES` | le grand livre Odoo, une ligne par écriture |
+| `DB_BUDGET` | le budget par mois × poste, lu dans les onglets `SHEETS_OBJECTIFS` ; absent d'un cache ancien, l'onglet Budget propose de le lire dans le classeur |
 | `DB_ONSS` | la paie : heures et coût par mois × secteur |
 | `DB_HEURES_PLANNING` | heures planifiées par jour × service |
 | `DB_VALIDATION_COMPTA` | les décisions prises sur les mois douteux |
@@ -246,6 +248,25 @@ au CA seul. Les trois marges sont recalculées au même endroit dans
   mois (`serie_rabotee()`), pour le pont comme pour le forage par compte.
 - **La projection** (`R/projection.R`) ne produit qu'un affichage : rien de ce
   qu'elle calcule ne sort de son onglet.
+
+### Le budget
+
+`situation_mois()` (`R/budget.R`) compare chaque poste à son budget, arrêtés à
+la même date. Le CA vient toujours de la caisse, comme l'objectif de l'onglet
+Maintenant : le résultat peut donc différer légèrement de celui de Compta. Un
+poste est jugé comptabilisé un par un (`marque_fiables()`, mêmes seuils que
+`periodes_improbables()`) ; sinon il est estimé :
+
+| Poste | Estimation |
+|---|---|
+| Rémunérations | coût des heures pointées × calage (médiane, sur 6 mois fiables, du rapport comptabilité / heures) |
+| Matières | part habituelle du CA × CA encaissé |
+| Autres | niveau mensuel habituel, au prorata des jours |
+
+Le calage ne sert qu'ici : `DB_COUTS_TRAVAIL` n'est jamais corrigé.
+« Frais généraux » est le seul compte 61, comme dans le classeur ; Compta y
+ajoute les comptes 64 et 66. Les budgets 2022 et 2023 du classeur sont des
+copies de 2026, sauf le CA : ils ne sont pas lus.
 
 ---
 
@@ -361,7 +382,7 @@ La suite tourne sur GitHub Actions à chaque poussée
 |---|---|
 | un onglet | une ligne dans `ONGLETS` (`R/acces.R`), une fonction `ui_*()` dans `ui.R`, une section dans `server.R` ; l'ajouter aux `PROFILS` concernés |
 | une source facultative | la lire dans `import.R` dans un `tryCatch`, ajouter sa table à `TABLES_OPTIONNELLES`, faire taire proprement le volet tant qu'elle manque |
-| une année d'objectifs | un onglet `IMPORT OBJECTIFS <année>` dans le classeur, et son nom dans `SHEETS_OBJECTIFS` (`import.R`) |
+| une année d'objectifs | un onglet `IMPORT OBJECTIFS <année>` dans le classeur, copié du précédent : même forme, numéros de compte en première colonne, aucune ligne vide avant « Résultat avant impôt » |
 | un indicateur à Écarts / Évolution | une ligne dans `INDICATEURS_ANALYSE` (`R/analyse.R`) |
 | une zone d'alerte | `class = "zone-alerte"` dans `ui.R` et son identifiant dans `ZONES_ALERTE` |
 | un compte nouveau | rien si son préfixe est dans `PLAN_PCMN` ; sinon une ligne dans `PLAN_PCMN` |

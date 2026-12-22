@@ -995,6 +995,96 @@ ui_annee <- function() {
   )
 }
 
+# Tous les postes face à leur budget (cf. R/budget.R).
+ui_budget <- function() {
+  tagList(
+    uiOutput("bud_bandeau", class = "zone-alerte"),
+    navset_card_tab(
+      id = "budget_tabs",
+      nav_panel(title = "Le mois", icon = icon("calendar-day"), value = "mois",
+                ui_budget_mois()),
+      nav_panel(title = "L'année", icon = icon("calendar"), value = "annee",
+                ui_budget_annee())
+    )
+  )
+}
+
+ui_budget_mois <- function() {
+  tagList(
+    layout_columns(
+      fill = FALSE,
+      col_widths = breakpoints(sm = 12, lg = c(3, 9)),
+      selectInput("bud_mois", "Mois", choices = NULL),
+      div(class = "align-self-center", textOutput("bud_phrase"))
+    ),
+    uiOutput("bud_kpi"),
+    card(
+      full_screen = TRUE,
+      card_header("Chaque poste face à son budget", badge_tva("HTVA")),
+      uiOutput("bud_table"),
+      div(class = "small text-muted",
+          tags$b("Budget à date"), " : la part du budget du mois qui revient",
+          " aux jours écoulés. Le CA et les matières suivent le poids de chaque",
+          " jour, les rémunérations les jours d'ouverture, le reste les jours",
+          " du calendrier.", tags$br(),
+          tags$b("Couleur"), " : vert, budget tenu ; ambre, dépassé de moins",
+          " de 5 % ; rouge au-delà. Les matières sont jugées à CA égal.",
+          tags$br(),
+          tags$b("Estimé"), " : pas encore comptabilisé. Les rémunérations",
+          " viennent alors des heures pointées, les matières de leur part",
+          " habituelle du CA, le reste du niveau des six derniers mois. ",
+          tags$b("Provisoire"), " : le mois vient de finir, des factures",
+          " peuvent encore arriver.")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Ce qui éloigne du résultat prévu"),
+      plotlyOutput("bud_ecarts", height = "380px")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Semaine par semaine", badge_tva("HTVA")),
+      uiOutput("bud_semaines"),
+      div(class = "small text-muted",
+          "Les semaines à cheval sur deux mois sont coupées. Les achats sont",
+          " rangés à la date de leur facture : les dernières semaines se",
+          " remplissent à mesure que la comptabilité est encodée.")
+    )
+  )
+}
+
+ui_budget_annee <- function() {
+  tagList(
+    layout_columns(
+      fill = FALSE,
+      col_widths = breakpoints(sm = 12, lg = c(3, 9)),
+      selectInput("bud_annee", "Année", choices = NULL),
+      div(class = "small text-muted align-self-center",
+          "Où l'année atterrirait si le reste se passait comme au budget.")
+    ),
+    uiOutput("bud_annee_kpi"),
+    card(
+      full_screen = TRUE,
+      card_header("Effet de chaque poste sur le résultat, face au budget"),
+      uiOutput("bud_annee_table"),
+      div(class = "small text-muted",
+          "Un montant positif améliore le résultat : plus de CA, ou moins de",
+          " charges que prévu. En italique, un montant estimé. Le détail est",
+          " dans l'infobulle.")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Cumul de l'année"),
+      selectInput("bud_cumul_poste", NULL,
+                  choices = c(setNames(names(SOLDES_BUDGET), SOLDES_BUDGET),
+                              setNames(POSTES_BUDGET$POSTE,
+                                       POSTES_BUDGET$LIBELLE)),
+                  selected = "RESULTAT"),
+      plotlyOutput("bud_cumul", height = "340px")
+    )
+  )
+}
+
 ui_simulation <- function() {
   tagList(
     layout_columns(

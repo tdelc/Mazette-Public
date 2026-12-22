@@ -611,3 +611,28 @@ span.value-box-title { display: block; }
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
+
+/* ----- Onglet Budget ----- */
+.bud-cadre { overflow-x: auto; }
+.bud-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.bud-table th {
+  color: var(--mz-brun);
+  font-weight: 600;
+  text-align: right;
+  vertical-align: bottom;
+  padding: 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--mz-beige);
+}
+.bud-table th:first-child,
+.bud-table th.bud-source { text-align: left; }
+.bud-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid rgba(115, 44, 2, 0.08);
+  white-space: nowrap;
+}
+.bud-num { text-align: right; font-variant-numeric: tabular-nums; }
+.bud-solde td { font-weight: 700; border-top: 1px solid var(--mz-beige); }

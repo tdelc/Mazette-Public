@@ -86,7 +86,7 @@ ZONES_ALERTE <- c(
   "eca_vraisemblance", "eca_alerte",
   "evo_vraisemblance",
   "cg_vraisemblance", "ecr_absent", "proj_bandeau",
-  "annee_compta_alerte",
+  "annee_compta_alerte", "bud_bandeau",
   "det_bandeau", "det_tickets_alerte"
 )
 
