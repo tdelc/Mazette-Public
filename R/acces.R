@@ -34,7 +34,7 @@ ONGLETS <- tibble::tribble(
   "tab_simulation",   "Simulation",         "sliders",                 "ui_simulation",
   "tab_compta",       "Compta",             "calculator",              "ui_compta",
   "tab_travail",      "Travail",            "person-running",          "ui_travail",
-  "tab_planning",     "Planning",           "calendar-days",           "ui_planning",
+  # "tab_planning",     "Planning",           "calendar-days",           "ui_planning",
   "tab_reservations", "Réservations",       "calendar-check",          "ui_reservations",
   "tab_comparaison",  "Comparaison",        "code-compare",            "ui_comparaison"
 )
@@ -52,12 +52,11 @@ PROFILS <- list(
   support   = c("tab_maintenant", "tab_detail", 
                 # "tab_historique", "tab_annee","tab_budget", 
                 "tab_boissons", "tab_nourriture",
-                "tab_simulation", "tab_travail", "tab_planning", "tab_compta",
+                "tab_simulation", "tab_travail", "tab_compta",
                 "tab_comparaison"),
   
   service   = c("tab_maintenant", "tab_detail", "tab_boissons", 
-                "tab_nourriture", "tab_reservations", "tab_travail",
-                "tab_planning"),
+                "tab_nourriture", "tab_reservations", "tab_travail"),
   
   transfo   = c("tab_maintenant", "tab_detail", "tab_boissons", 
                 "tab_nourriture", "tab_reservations"),

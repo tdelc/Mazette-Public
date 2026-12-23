@@ -23,7 +23,7 @@ page. Votre nom s'affiche en haut à droite, à côté du bouton de déconnexion
 |---|---|
 | `admin` | tout, comptabilité et coût du personnel compris |
 | `support` | tout sauf Réservations |
-| `service` | Maintenant, Ventes, Boissons, Nourriture, Réservations, Travail, Planning |
+| `service` | Maintenant, Ventes, Boissons, Nourriture, Réservations, Travail (avec Planning) |
 | `transfo` | Maintenant, Ventes, Boissons, Nourriture, Réservations |
 | `public` | Maintenant seulement — pour présenter à l'extérieur |
 | `invite` | Maintenant seulement |
