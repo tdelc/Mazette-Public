@@ -404,17 +404,24 @@ server <- function(input, output, session) {
     )
   })
 
-  output$hausse_semaine <- renderDT({
+  output$tendance_periode <- renderText({
+    f <- fenetre_tendance(date_veille)
+    j <- function(d) format(d, "%d/%m")
+    paste0("Hausses et baisses : quantité moyenne par semaine du ", j(f$debut),
+           " au ", j(f$fin), ", face à celle du ", j(f$debut_avant), " au ",
+           j(f$fin_avant), ". Hors bières, et hors produits arrivés ou retirés ",
+           "de la carte entre-temps.")
+  })
+
+  output$hausse_tendance <- renderDT({
     datatable_simple(
-      evolution_produits_semaine(DB_PRODUITS, date_debut_semaine,
-                                 sens = "hausse")
+      tendance_produits(DB_PRODUITS, date_veille, sens = "hausse")
     )
   })
 
-  output$baisse_semaine <- renderDT({
+  output$baisse_tendance <- renderDT({
     datatable_simple(
-      evolution_produits_semaine(DB_PRODUITS, date_debut_semaine,
-                                 sens = "baisse")
+      tendance_produits(DB_PRODUITS, date_veille, sens = "baisse")
     )
   })
 

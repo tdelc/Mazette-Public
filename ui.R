@@ -1762,9 +1762,10 @@ ui_maintenant <- function() {
     layout_columns(
       col_widths = c(4, 4, 4),
       card(card_header("Top produits de la semaine"), DTOutput("top_semaine")),
-      card(card_header(span(icon("arrow-trend-up"), " En hausse vs S-1")), DTOutput("hausse_semaine")),
-      card(card_header(span(icon("arrow-trend-down"), " En baisse vs S-1")), DTOutput("baisse_semaine"))
-    )
+      card(card_header(span(icon("arrow-trend-up"), " En hausse sur 4 semaines")), DTOutput("hausse_tendance")),
+      card(card_header(span(icon("arrow-trend-down"), " En baisse sur 4 semaines")), DTOutput("baisse_tendance"))
+    ),
+    p(class = "text-muted small", textOutput("tendance_periode", inline = TRUE))
   )
 }
 

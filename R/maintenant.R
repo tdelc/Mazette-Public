@@ -20,33 +20,52 @@ top_produits_periode <- function(db_produits, date_debut, date_fin, n = 10,
               !!sym(col_name) := format_CA(CA, -1))
 }
 
-# Évolution des produits (hors bières) : semaine en cours vs semaine précédente
-evolution_produits_semaine <- function(db_produits, date_debut_semaine, n = 10,
-                                       sens = c("hausse", "baisse")) {
+# La tendance compare deux blocs de semaines glissantes, arrêtés à la veille :
+# les 4 dernières et les 4 d'avant.
+TENDANCE_SEMAINES <- 4
+
+# Les bornes des deux blocs. Chacun est fait de semaines entières de 7 jours :
+# il contient autant de lundis que de samedis, quel que soit le jour où l'on
+# regarde. Une semaine calendaire en cours, elle, est toujours « en baisse ».
+fenetre_tendance <- function(date_fin, n_semaines = TENDANCE_SEMAINES) {
+  jours <- 7 * n_semaines
+  list(debut_avant = date_fin - 2 * jours + 1, fin_avant = date_fin - jours,
+       debut = date_fin - jours + 1, fin = date_fin)
+}
+
+# Produits (hors bières) en tendance : quantité moyenne par semaine sur les
+# dernières semaines, face aux semaines d'avant.
+tendance_produits <- function(db_produits, date_fin, n = 10,
+                              sens = c("hausse", "baisse"),
+                              n_semaines = TENDANCE_SEMAINES) {
   sens <- match.arg(sens)
-  
-  agrege <- function(d1, d2) {
-    db_produits %>%
-      filter(!str_detect(toupper(replace_na(CATEGORIE, "")), "BIÈRES"), 
-             DATE >= d1, DATE <= d2) %>%
-      group_by(PRODUIT) %>%
-      summarise(QUANTITE = sum(QUANTITE, na.rm = TRUE), .groups = "drop")
-  }
-  
-  sem    <- agrege(date_debut_semaine,     date_debut_semaine + 6)
-  sem_m1 <- agrege(date_debut_semaine - 7, date_debut_semaine - 1) %>%
-    rename(QUANTITE_m1 = QUANTITE)
-  
-  evo <- inner_join(sem, sem_m1, by = "PRODUIT") %>%
-    mutate(delta = QUANTITE - QUANTITE_m1)
-  
-  evo <- if (sens == "hausse") arrange(evo, desc(delta)) else arrange(evo, delta)
-  
+  f <- fenetre_tendance(date_fin, n_semaines)
+
+  evo <- db_produits %>%
+    filter(!str_detect(toupper(replace_na(CATEGORIE, "")), "BIÈRES"),
+           DATE >= f$debut_avant, DATE <= f$fin,
+           !is.na(QUANTITE), QUANTITE != 0) %>%
+    group_by(PRODUIT) %>%
+    # Vendu aux deux bouts de la période : un produit arrivé ou retiré de la
+    # carte entre-temps n'est pas une tendance. Deux semaines de marge, pour
+    # qu'une semaine de fermeture ne vide pas la liste.
+    filter(min(DATE) <= f$debut_avant + 13, max(DATE) >= f$fin - 13) %>%
+    summarise(recent = sum(QUANTITE[DATE >= f$debut]) / n_semaines,
+              avant  = sum(QUANTITE[DATE <= f$fin_avant]) / n_semaines,
+              .groups = "drop") %>%
+    # L'écart se lit entre les deux moyennes affichées, arrondies.
+    mutate(recent = round(recent, 1), avant = round(avant, 1),
+           delta = round(recent - avant, 1))
+
+  # Une hausse est une hausse : pas de baisse pour compléter la liste.
+  evo <- if (sens == "hausse") arrange(filter(evo, delta > 0), desc(delta))
+         else arrange(filter(evo, delta < 0), delta)
+
   evo %>%
     slice_head(n = n) %>%
     transmute(Produit = tronque_nom(PRODUIT),
-              `Cette sem.` = QUANTITE,
-              `Sem. -1` = QUANTITE_m1,
+              `Par sem.` = recent,
+              `Avant` = avant,
               `Δ` = delta)
 }
 

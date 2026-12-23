@@ -61,8 +61,10 @@ Un onglet manque ? C'est votre profil : voir [maintenance](maintenance.md#mots-d
 La page d'arrivée : le CA de la veille, de la semaine en cours et son
 objectif, les cinq dernières semaines (chaque jour coloré selon son
 objectif : **vert** atteint, **ambre** à plus de 90 %, **rouge** en dessous),
-la progression du mois, et les produits en hausse ou en baisse par rapport à
-la semaine précédente.
+la progression du mois, et les produits en hausse ou en baisse : la
+quantité moyenne par semaine sur les quatre dernières semaines, face aux
+quatre d'avant. Les bières n'y sont pas, ni les produits arrivés ou retirés de
+la carte entre-temps.
 
 Tout y est arrêté à **la veille** : la caisse du jour n'est close que le soir.
 
