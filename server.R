@@ -2680,6 +2680,80 @@ server <- function(input, output, session) {
     })
   }
   
+  #### Volet "Autres plats" ####
+  # La nourriture hors focaccias et pizzas (cf. R/autres_plats.R).
+
+  PLATS       <- reactive(autres_plats(DB_PRODUITS))
+  PLATS_JOURS <- reactive(jours_de_vente(DB_PRODUITS))
+  NOURRITURE  <- reactive(lignes_nourriture(DB_PRODUITS))
+
+  observe({
+    req(ONGLETS_PRETS())
+    sems <- semaines_dispo(PLATS())
+    req(length(sems) > 0)
+    updateSelectInput(session, "plats_semaine",
+                      choices = setNames(as.character(sems),
+                                         paste0("Sem. du ", format(sems, "%d/%m/%Y"))),
+                      selected = as.character(sems[1]))
+  })
+
+  plats_sem <- reactive({
+    req(input$plats_semaine)
+    as.Date(input$plats_semaine)
+  })
+
+  plats_choisis <- reactive({
+    req(input$plats_famille)
+    if (input$plats_famille == "Tout") PLATS()
+    else filter(PLATS(), FAMILLE == input$plats_famille)
+  })
+
+  plats_data <- reactive({
+    semaine_autres_plats(plats_choisis(), PLATS_JOURS(), plats_sem(),
+                         input$unite_tva)
+  })
+
+  # Les plats à la carte autour de la semaine choisie, le plus vendu en tête.
+  # Le choix en cours survit au changement de semaine s'il y est encore.
+  observeEvent({ req(ONGLETS_PRETS()); plats_data() }, {
+    noms <- plats_data()$PRODUIT
+    garde <- if (isTRUE(input$plats_produit %in% noms)) input$plats_produit else ""
+    updateSelectInput(session, "plats_produit",
+                      choices = c("Tous les plats" = "", setNames(noms, noms)),
+                      selected = garde)
+  })
+
+  output$plats_kpi <- renderUI({
+    kpi_autres_plats_tiles(plats_data(), PLATS_JOURS(), NOURRITURE(),
+                           plats_sem(), input$unite_tva)
+  })
+
+  output$plats_type <- renderUI({
+    tableau_semaine_type(semaine_type(plats_choisis(), PLATS_JOURS(), plats_sem()))
+  })
+
+  output$plats_type_note <- renderText({
+    paste0("« 8 à 12 » : 8 portions un jour ordinaire, 12 pour suffire quatre ",
+           "jours sur cinq. D'après les ", AUTRES_SEMAINES,
+           " dernières semaines ouvertes, jusqu'au ",
+           format(plats_sem() + 6, "%d/%m/%Y"), ".")
+  })
+
+  output$plats_habitude <- renderPlotly({
+    graph_habitude_plats(plats_data())
+  })
+
+  output$plats_evo <- renderPlotly({
+    graph_evo_autres_plats(
+      evo_autres_plats(plats_choisis(), PLATS_JOURS(), plats_sem(),
+                       input$plats_produit),
+      semaine = plats_sem())
+  })
+
+  output$plats_table <- renderDT({
+    datatable_simple(table_autres_plats(plats_data(), input$unite_tva))
+  })
+
   # EN DERNIER, quand toutes les sorties existent (cf. reveille_zones_alerte()
   # dans R/helpers.R).
   reveille_zones_alerte(output)
