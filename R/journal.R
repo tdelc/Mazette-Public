@@ -148,7 +148,9 @@ taille_tables <- function(envir, tables, quand = Sys.time(),
     x <- get0(t, envir = envir, inherits = FALSE)
     if (!is.data.frame(x)) return(NULL)
     tibble(IMPORT = quand, TABLE = t, LIGNES = nrow(x),
-           DERNIERE = derniere_date(x, aujourd_hui))
+           # Une date illisible ne doit pas faire échouer l'import.
+           DERNIERE = tryCatch(derniere_date(x, aujourd_hui),
+                               error = function(e) as.Date(NA)))
   }))
 }
 

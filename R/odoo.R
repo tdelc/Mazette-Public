@@ -5,6 +5,7 @@
 #   lit_ecritures_fichier()  lecture d'un export (cf. R/odoo_api.R pour l'API)
 #   normalise_ecritures()    typage, code de compte, journal
 #   compta_mensuelle()       agrégation -> DB_COMPTA
+#   ecritures_ecartees()     ce que la normalisation laisse de côté
 #   controle_ecritures()     les garde-fous
 #   coud_compta()            la jonction avec l'ancienne source
 #
@@ -55,10 +56,14 @@ montant_odoo <- function(x) {
   replace_na(nombre_europeen(x), 0)
 }
 
-# Une ligne par écriture, typée, avec son code de compte (« 623700
+# Les lignes de texte d'une facture Odoo (champ display_type).
+NATURES_LIGNE <- c(line_section = "titre", line_subsection = "titre",
+                   line_note = "note")
+
+# Toutes les lignes reçues, typées, avec leur code de compte (« 623700
 # Titres-repas » -> 623700) et son journal (préfixe de « MZACH/2026/09/0003 »).
-normalise_ecritures <- function(brut, colonnes = ODOO_COLONNES) {
-  if (is.null(brut) || !nrow(brut)) return(NULL)
+# BRUT et DATE_BRUTE gardent le compte et la date tels que reçus.
+type_ecritures <- function(brut, colonnes = ODOO_COLONNES) {
 
   manque <- setdiff(unname(colonnes), names(brut))
   if (length(manque))
@@ -67,8 +72,13 @@ normalise_ecritures <- function(brut, colonnes = ODOO_COLONNES) {
 
   col <- function(cle) brut[[colonnes[[cle]]]]
 
-  d <- tibble(
+  tibble(
     DATE    = parse_date_souple(col("DATE")),
+    DATE_BRUTE = as.character(col("DATE")),
+    # Titre ou note de facture : l'API seule le dit.
+    NATURE  = unname(NATURES_LIGNE[
+      if ("Type de ligne" %in% names(brut)) as.character(brut[["Type de ligne"]])
+      else rep(NA_character_, nrow(brut))]),
     PIECE   = as.character(col("PIECE")),
     BRUT    = trimws(as.character(col("COMPTE"))),
     TEXTE   = as.character(col("TEXTE")),
@@ -82,12 +92,41 @@ normalise_ecritures <- function(brut, colonnes = ODOO_COLONNES) {
       LIBELLE = trimws(str_remove(BRUT, "^[0-9]+")),
       CLASSE  = substr(COMPTE, 1, 1),
       ANNEE   = year(DATE),
-      MOIS    = month(DATE)) %>%
-    select(-BRUT)
+      MOIS    = month(DATE))
+}
 
-  # Une ligne sans compte ni date est un reste de mise en page :
-  # controle_ecritures() en donne le nombre.
-  d %>% filter(!is.na(COMPTE), !is.na(DATE))
+# Une ligne par écriture exploitable. Celles sans compte ou sans date sont
+# écartées : ecritures_ecartees() les garde pour l'onglet Contrôles.
+normalise_ecritures <- function(brut, colonnes = ODOO_COLONNES) {
+  if (is.null(brut) || !nrow(brut)) return(NULL)
+  type_ecritures(brut, colonnes) %>%
+    filter(!is.na(COMPTE), !is.na(DATE)) %>%
+    select(-BRUT, -DATE_BRUTE, -NATURE)
+}
+
+#' Les lignes que normalise_ecritures() laisse de côté, telles que reçues, avec
+#' la RAISON de l'écart. Celles qui portent un montant d'abord : elles seules
+#' faussent un total. Dans Odoo, les titres de section et les notes d'une
+#' facture sont des lignes sans compte ni montant.
+ecritures_ecartees <- function(brut, colonnes = ODOO_COLONNES) {
+  if (is.null(brut) || !nrow(brut)) return(NULL)
+  vide <- function(x) is.na(x) | !nzchar(trimws(x))
+  type_ecritures(brut, colonnes) %>%
+    filter(is.na(COMPTE) | is.na(DATE)) %>%
+    mutate(
+      SANS_DATE   = case_when(!is.na(DATE) ~ NA_character_,
+                              vide(DATE_BRUTE) ~ "sans date",
+                              TRUE ~ "date illisible"),
+      SANS_COMPTE = case_when(!is.na(COMPTE) ~ NA_character_,
+                              vide(BRUT) ~ "sans compte",
+                              TRUE ~ "compte sans numéro"),
+      RAISON = case_when(is.na(SANS_DATE)   ~ SANS_COMPTE,
+                         is.na(SANS_COMPTE) ~ SANS_DATE,
+                         TRUE ~ paste(SANS_DATE, "et", SANS_COMPTE)),
+      A_MONTANT = DEBIT != 0 | CREDIT != 0) %>%
+    select(RAISON, NATURE, A_MONTANT, DATE_RECUE = DATE_BRUTE, PIECE, COMPTE = BRUT,
+           PARTENAIRE, TEXTE, DEBIT, CREDIT) %>%
+    arrange(desc(A_MONTANT), desc(DATE_RECUE))
 }
 
 #### Le secteur des comptes d'achat ####
@@ -179,7 +218,8 @@ compta_mensuelle <- function(ecritures, secteurs = SECTEURS_ACHATS) {
 FRAICHEUR_ODOO_JOURS <- 14
 
 controle_ecritures <- function(ecritures, compta = NULL, reprise = NULL,
-                               n_brut = NULL, aujourd_hui = today()) {
+                               n_brut = NULL, aujourd_hui = today(),
+                               ecartees = NULL) {
   if (is.null(ecritures) || !nrow(ecritures))
     return(tibble(CONTROLE = "Lecture", VERDICT = "alerte",
                   DETAIL = "aucune écriture lue", VALEUR = 0))
@@ -196,10 +236,19 @@ controle_ecritures <- function(ecritures, compta = NULL, reprise = NULL,
   #    lignes récentes qui tombent.
   if (!is.null(n_brut) && !is.na(n_brut)) {
     perdues <- max(0, as.integer(n_brut) - nrow(ecritures))
+    # Sans montant, une ligne écartée ne manque à aucun total.
+    chiffrees <- if (is.null(ecartees)) perdues else sum(ecartees$A_MONTANT)
     res[[length(res) + 1]] <- ligne(
-      "Lignes lues", perdues == 0,
+      "Lignes lues", chiffrees == 0,
       if (perdues == 0)
         paste0(nrow(ecritures), " lignes lues, aucune écartée.")
+      else if (!is.null(ecartees))
+        paste0(perdues, " ligne(s) sur ", n_brut, " écartée(s) faute de date",
+               " ou de compte, ",
+               if (chiffrees) paste0("dont ", chiffrees, " avec un montant : ",
+                                     "elles manquent aux totaux.")
+               else "toutes sans montant : aucun total n'est touché.",
+               " Le détail est dans Contrôles > Écritures écartées.")
       else paste0(perdues, " ligne(s) sur ", n_brut, " écartée(s) faute de",
                   " date ou de compte : si elles sont récentes, c'est un",
                   " format de date qui a changé, pas de la mise en page."),

@@ -2723,6 +2723,17 @@ server <- function(input, output, session) {
               options = list(dom = "t", ordering = FALSE, paging = FALSE))
   })
 
+  # Les lignes d'Odoo sans date ou sans compte, une par une.
+  controles_ecartees <- reactive(controles_ctx()$t("ECRITURES_ECARTEES"))
+  output$controles_ecartees_resume <- renderText(
+    resume_ecartees(controles_ecartees()))
+  output$controles_ecartees <- renderDT({
+    e <- controles_ecartees()
+    req(e, nrow(e) > 0)
+    datatable_controles(table_ecartees(e, input$controles_ecartees_montant),
+                        par_page = 100)
+  })
+
   output$controles_tables <- renderDT({
     datatable_controles(table_tables(controles_ctx()), par_page = 50)
   })

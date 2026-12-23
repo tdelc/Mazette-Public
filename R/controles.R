@@ -108,7 +108,8 @@ controles_tables <- function(ctx) {
   # de décisions vide est normal.
   facultatives <- setdiff(
     grep("^CONTROLE_", TABLES_OPTIONNELLES, value = TRUE, invert = TRUE),
-    c("JOURNAL_IMPORT", "HISTORIQUE_IMPORTS", "DB_VALIDATION_COMPTA"))
+    c("JOURNAL_IMPORT", "HISTORIQUE_IMPORTS", "DB_VALIDATION_COMPTA",
+      "ECRITURES_ECARTEES"))
   res <- bind_rows(etat(TABLES_DASHBOARD, "alerte"),
                    etat(facultatives, "attention"))
   if (!nrow(res))
@@ -494,6 +495,36 @@ table_journal <- function(j, alertes_seules = FALSE) {
     Message = sans_html(MESSAGE), Fois = NB,
     `.tri:Heure` = as.numeric(QUAND),
     `.tri:État` = match(NIVEAU, c("alerte", "attention", "info", "ok")))
+}
+
+#' Les écritures Odoo écartées à l'import (cf. ecritures_ecartees()).
+table_ecartees <- function(e, montant_seul = FALSE) {
+  if (isTRUE(montant_seul)) e <- e %>% filter(A_MONTANT)
+  e %>% transmute(
+    État = pastille_statut(ifelse(A_MONTANT, "alerte", "info")),
+    Raison = sans_html(RAISON), Nature = sans_html(NATURE), `Date reçue` = sans_html(DATE_RECUE), Pièce = sans_html(PIECE),
+    Compte = sans_html(COMPTE), Partenaire = sans_html(PARTENAIRE),
+    Libellé = sans_html(TEXTE), Débit = euro_compta(DEBIT),
+    Crédit = euro_compta(CREDIT),
+    `.tri:État` = ifelse(A_MONTANT, 1, 2),
+    `.tri:Débit` = DEBIT, `.tri:Crédit` = CREDIT)
+}
+
+# Ce qu'il faut en penser, en une phrase.
+resume_ecartees <- function(e) {
+  if (is.null(e))
+    return("Ces lignes ne sont pas dans les données chargées : elles arriveront avec le prochain import.")
+  if (!nrow(e)) return("Aucune écriture écartée au dernier import.")
+  avec <- e %>% filter(A_MONTANT)
+  if (!nrow(avec))
+    return(paste0(nrow(e), " ligne(s) écartée(s), toutes sans montant : sans ",
+                  "effet sur les totaux. ", sum(!is.na(e$NATURE)),
+                  " sont des titres ou des notes de facture selon Odoo."))
+  paste0(nrow(e), " ligne(s) écartée(s), dont ", nrow(avec), " avec un montant (",
+         trimws(euro_compta_total(sum(avec$DEBIT))), " au débit, ",
+         trimws(euro_compta_total(sum(avec$CREDIT))), " au crédit) : celles-là ",
+         "manquent dans la comptabilité affichée. La pièce permet de les ",
+         "retrouver dans Odoo.")
 }
 
 #' Toutes les tables du cache : lignes, écart au précédent import, dernière

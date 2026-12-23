@@ -144,6 +144,16 @@ ok("une lecture sans fin s'arrete en erreur, pas en silence",
                                poste = t$poste), silent = TRUE)
      inherits(r, "try-error") && grepl("tronqué", r) })
 
+# Le type de ligne : un plus, jamais une raison d'echouer.
+connait <- function(champs) { force(champs)
+  function(url, corps, ...) resultat(setNames(rep(list(list(string = "x")), length(champs)), champs)) }
+ok("le type de ligne est demande quand Odoo le connait",
+   "display_type" %in% names(champs_a_lire(IDS, 7L, connait(c("date", "display_type")))))
+ok("et tu quand il ne le connait pas",
+   identical(champs_a_lire(IDS, 7L, connait("date")), CHAMPS_ODOO))
+ok("une panne de cette question n'empeche pas la lecture",
+   identical(champs_a_lire(IDS, 7L, function(...) stop("reseau")), CHAMPS_ODOO))
+
 # ---------- la mise en tableau ----------
 tab <- range_lignes(lapply(1:3, ligne))
 ok("les colonnes portent les libelles de l'export, pas les noms Odoo",

@@ -22,6 +22,7 @@ TABLES_OPTIONNELLES <- c(
   "DB_ONSS",             # heures et coût de paie par mois x secteur (cf. R/sources_travail.R)
   "CONTROLE_ONSS",       # contrôle de lecture du fichier de paie
   "CONTROLE_ODOO",       # contrôle de lecture des écritures Odoo
+  "ECRITURES_ECARTEES",  # lignes Odoo sans date ou sans compte, hors des totaux
   "CONTROLE_COUTURE",    # jonction de l'ancienne compta et d'Odoo
   "CONTROLE_TVA",        # produits vendus sans taux de TVA
   "CONTROLE_BRASSINS",   # contrôles croisés brassins x caisse (cf. R/brassins_historique.R)

@@ -88,6 +88,10 @@ ok("le dernier import se compare au précédent",
    { k <- compare_imports(h); k$LIGNES == 100 && k$AVANT == length(jours) })
 ok("un premier import n'a rien à quoi se comparer",
    is.na(compare_imports(h1)$AVANT))
+# Une simple statistique ne doit jamais faire échouer l'import.
+env$TEXTE <- tibble(DATE = c("pas une date", "x"))
+ok("une table aux dates illisibles est comptée, sans date",
+   { k <- taille_tables(env, "TEXTE", t1, AUJ); k$LIGNES == 2 && is.na(k$DERNIERE) })
 ok("l'historique est borné",
    length(unique(historique_imports(h1, h2, garde = 1)$IMPORT)) == 1)
 f <- tempfile(fileext = ".RData"); DB_JOURS <- env$DB_JOURS; save(DB_JOURS, file = f)
@@ -157,6 +161,20 @@ ok("aucune famille ne plante sur un cache presque vide",
    !any(complet$CONTROLE == "Contrôle impossible"))
 ok("aucun mot de passe ne sort", !any(grepl("SECRET", unlist(complet))))
 ok("les statuts sont tous connus", all(complet$STATUT %in% RANG_STATUT))
+
+#### Les écritures écartées ####
+
+ec <- tibble(RAISON = c("date illisible", "sans compte"), NATURE = c(NA, "titre"), A_MONTANT = c(TRUE, FALSE),
+             DATE_RECUE = c("??", "2026-09-05"), PIECE = c("F/2", "F/1"),
+             COMPTE = c("600100 Achats", NA), PARTENAIRE = NA_character_,
+             TEXTE = c("malt", "<b>Titre</b>"), DEBIT = c(300, 0), CREDIT = 0)
+ok("le résumé donne ce qui manque aux totaux",
+   grepl("dont 1 avec un montant", resume_ecartees(ec)) &&
+     grepl("sans effet", resume_ecartees(ec[2, ])) &&
+     grepl("prochain import", resume_ecartees(NULL)))
+ok("le filtre ne garde que les montants, et le texte est échappé",
+   nrow(table_ecartees(ec, TRUE)) == 1 &&
+     grepl("&lt;b&gt;", table_ecartees(ec)$Libellé[2], fixed = TRUE))
 
 #### L'accès ####
 

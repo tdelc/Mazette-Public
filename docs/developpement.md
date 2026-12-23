@@ -146,6 +146,7 @@ manque.
 | `DB_HEURES_PLANNING` | heures planifiées par jour × service |
 | `DB_VALIDATION_COMPTA` | les décisions prises sur les mois douteux |
 | `CONTROLE_ODOO`, `CONTROLE_COUTURE`, `CONTROLE_ONSS`, `CONTROLE_TVA` | les contrôles de lecture, pour les afficher |
+| `ECRITURES_ECARTEES` | les lignes d'Odoo sans date ou sans compte, avec la raison de l'écart ; hors de tous les totaux |
 | `JOURNAL_IMPORT` | ce que l'import a annoncé (messages cli, `warning()`), étape par étape |
 | `HISTORIQUE_IMPORTS` | lignes et dernière date de chaque table, pour les 60 derniers imports |
 | `CONTROLE_BRASSINS` | les contrôles croisés brassins × caisse, pour le volet Brassins |

@@ -180,6 +180,37 @@ ok("et rien d'ecarte passe au vert",
 ok("sans le brut, le controle ne s'invente pas",
    !"Lignes lues" %in% controle_ecritures(e, cp)$CONTROLE)
 
+# Les lignes ecartees se consultent une par une, avec la raison.
+BRUT <- tibble(
+  Date = c("2026-09-05", "2026-09-05", "pas une date", "2026-09-06", NA),
+  `Numéro` = c("F/1", "F/1", "F/2", "F/3", "F/4"),
+  Compte = c("700100 Ventes", NA, "600100 Achats", "Divers", NA),
+  Partenaire = NA_character_,
+  `Libellé` = c("biere", "Titre de section", "malt", "sans numero", "note"),
+  `Débit` = c(0, 0, 300, 0, 0), `Crédit` = c(100, 0, 0, 20, 0))
+ec <- ecritures_ecartees(BRUT)
+ok("chaque ligne recue est gardee ou ecartee, jamais perdue",
+   nrow(ec) + nrow(normalise_ecritures(BRUT)) == nrow(BRUT))
+ok("la raison de l'ecart est dite",
+   identical(ec$RAISON[match(c("Titre de section", "malt", "sans numero", "note"), ec$TEXTE)],
+             c("sans compte", "date illisible", "compte sans numéro",
+               "sans date et sans compte")))
+ok("un titre de facture est nomme quand l'API le dit",
+   { t <- ecritures_ecartees(BRUT |> mutate(
+       `Type de ligne` = c("product", "line_section", NA, NA, "line_note")))
+     identical(t$NATURE[match(c("Titre de section", "note", "malt"), t$TEXTE)],
+               c("titre", "note", NA)) && all(is.na(ec$NATURE)) })
+ok("la valeur recue reste visible", ec$DATE_RECUE[ec$TEXTE == "malt"] == "pas une date")
+ok("celles qui portent un montant passent devant",
+   identical(ec$A_MONTANT, c(TRUE, TRUE, FALSE, FALSE)))
+lues <- function(x) { c5 <- controle_ecritures(normalise_ecritures(BRUT),
+                                               n_brut = nrow(BRUT), ecartees = x)
+                      c5[c5$CONTROLE == "Lignes lues", ] }
+ok("un montant ecarte est une alerte",
+   lues(ec)$VERDICT == "alerte" && grepl("dont 2 avec un montant", lues(ec)$DETAIL))
+ok("des titres et des notes, non",
+   lues(ec[!ec$A_MONTANT, ])$VERDICT == "ok")
+
 ok("une source fraiche passe",
    { c6 <- controle_ecritures(recent, cp, aujourd_hui = AUJ)
      l <- c6[c6$CONTROLE == "Période couverte", ]

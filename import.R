@@ -112,6 +112,10 @@ if (A_LIRE_ODOO) {
     ECRITURES_ODOO <- normalise_ecritures(BRUT_ODOO)
     cli::cli_alert_info("Odoo : {nrow(ECRITURES_ODOO)} écritures lues")
 
+    # Les lignes écartées, une par une, pour l'onglet Contrôles. Elles ne vont
+    # que dans le cache : la trace, elle, peut être publiée.
+    ECRITURES_ECARTEES <- ecritures_ecartees(BRUT_ODOO)
+
     # Flèche simple dans le tryCatch() : un `<<-` sauterait l'environnement de
     # l'import (R/connect.R), et la table manquerait au cache.
     DB_ECRITURES <- ECRITURES_ODOO
@@ -121,7 +125,8 @@ if (A_LIRE_ODOO) {
     # Contrôles journalisés dès l'import (même remarque sur la flèche).
     CONTROLE_ODOO <- controle_ecritures(ECRITURES_ODOO, cp,
                                         reprise = REPRISE_ODOO,
-                                        n_brut = nrow(BRUT_ODOO))
+                                        n_brut = nrow(BRUT_ODOO),
+                                        ecartees = ECRITURES_ECARTEES)
     for (i in seq_len(nrow(CONTROLE_ODOO))) {
       msg <- paste0("Odoo — ", CONTROLE_ODOO$CONTROLE[i], " : ", CONTROLE_ODOO$DETAIL[i])
       if (CONTROLE_ODOO$VERDICT[i] == "ok") cli::cli_alert_success(msg)

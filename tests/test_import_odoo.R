@@ -59,6 +59,7 @@ joue <- function(id = "fake-id", fichier = "tests/fixtures/ecritures_odoo.tsv",
     for (e in as.list(BLOC)) eval(e)
     env$DB_COMPTA <- DB_COMPTA
     env$CONTROLE_ODOO <- if (exists("CONTROLE_ODOO", inherits = FALSE)) CONTROLE_ODOO else NULL
+    env$ECRITURES_ECARTEES <- if (exists("ECRITURES_ECARTEES", inherits = FALSE)) ECRITURES_ECARTEES else NULL
     env$COMPTA_ODOO <- if (exists("COMPTA_ODOO", inherits = FALSE)) COMPTA_ODOO else NULL
   }, envir = env)
   env
@@ -79,6 +80,11 @@ ok("le controle voyage avec les donnees",
 ok("il est dans la liste des tables sauvegardees",
    { e <- new.env(); source("R/connect.R", local = e, encoding = "UTF-8")
      "CONTROLE_ODOO" %in% e$TABLES_OPTIONNELLES })
+
+ok("les lignes ecartees sont gardees dans le cache",
+   { e <- new.env(); source("R/connect.R", local = e, encoding = "UTF-8")
+     is.data.frame(r$ECRITURES_ECARTEES) &&
+       "ECRITURES_ECARTEES" %in% e$TABLES_OPTIONNELLES })
 
 # La sortie reste consommable par le dashboard apres couture.
 ok("classe_comptes() lit la table cousue",

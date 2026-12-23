@@ -137,6 +137,18 @@ CHAMPS_ODOO <- c(date       = "Date",
                  credit     = "Crédit",
                  balance    = "Solde")
 
+# Demandé seulement si l'instance le connaît : il dit si une ligne est un titre
+# ou une note de facture (cf. ecritures_ecartees()). Un champ inconnu ferait
+# échouer toute la lecture.
+CHAMPS_FACULTATIFS <- c(display_type = "Type de ligne")
+
+champs_a_lire <- function(ids, uid, poste = odoo_poste) {
+  absents <- tryCatch(
+    champs_absents(ids, uid, champs = names(CHAMPS_FACULTATIFS), poste = poste),
+    error = function(e) names(CHAMPS_FACULTATIFS))
+  c(CHAMPS_ODOO, CHAMPS_FACULTATIFS[!names(CHAMPS_FACULTATIFS) %in% absents])
+}
+
 # « Comptabilisé » seulement : les brouillons ne sont pas de la comptabilité.
 # Même filtre que pour l'export manuel (cf. docs/maintenance.md).
 DOMAINE_ODOO <- function(depuis = NULL) {
@@ -220,10 +232,11 @@ lit_ecritures_odoo <- function(ids = identifiants_odoo(), depuis = NULL,
                                trace = NULL) {
   if (is.null(ids)) return(NULL)
   uid <- odoo_connexion(ids, poste)
+  champs <- champs_a_lire(ids, uid, poste)
   lignes <- odoo_search_read(ids, uid, "account.move.line",
-                             DOMAINE_ODOO(depuis), names(CHAMPS_ODOO),
+                             DOMAINE_ODOO(depuis), names(champs),
                              taille = taille, poste = poste, trace = trace)
-  range_lignes(lignes)
+  range_lignes(lignes, champs)
 }
 
 #### Vérifier le protocole contre l'instance ####

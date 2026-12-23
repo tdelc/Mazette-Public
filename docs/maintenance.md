@@ -406,6 +406,8 @@ Commencez par l'onglet **Contrôles** (identifiant `admin` seulement) :
   compta, paie, brassins, accès, variables manquantes ;
 - **Journal d'import** : les avertissements du dernier import, et les dernières
   exécutions sur GitHub (avec `GH_TOKEN_IMPORT`) ;
+- **Écritures écartées** : les lignes d'Odoo sans date ou sans compte, une par
+  une, avec la raison ; seules celles qui portent un montant faussent un total ;
 - **Tables** : la taille de chaque table face à l'import précédent ;
 - **Application** : les erreurs des écrans depuis le dernier démarrage.
 

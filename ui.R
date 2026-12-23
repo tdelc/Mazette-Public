@@ -1857,6 +1857,15 @@ ui_controles <- function() {
         sortie_controles("controles_runs")
       ),
       nav_panel(
+        title = "Écritures écartées", icon = icon("filter-circle-xmark"),
+        value = "ecartees",
+        div(class = "mb-2", textOutput("controles_ecartees_resume")),
+        checkboxInput("controles_ecartees_montant",
+                      "Seulement celles qui portent un montant", FALSE,
+                      width = "100%"),
+        sortie_controles("controles_ecartees")
+      ),
+      nav_panel(
         title = "Tables", icon = icon("table"), value = "tables",
         div(class = "small text-muted",
             "Écart : lignes gagnées ou perdues depuis l'import précédent."),
