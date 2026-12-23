@@ -26,9 +26,9 @@ ONGLETS <- tibble::tribble(
   ~CLE,               ~TITRE,               ~ICONE,                    ~UI,
   "tab_maintenant",   "Maintenant",         "gauge-high",              "ui_maintenant",
   "tab_detail",       "Ventes",            "magnifying-glass-chart",  "ui_detail",
-  "tab_historique",   "Historique",         "chart-line",              "ui_historique",
-  "tab_annee",        "Année",              "calendar-check",          "ui_annee",
-  "tab_budget",       "Budget",             "bullseye",                "ui_budget",
+  # "tab_historique",   "Historique",         "chart-line",              "ui_historique",
+  # "tab_annee",        "Année",              "calendar-check",          "ui_annee",
+  # "tab_budget",       "Budget",             "bullseye",                "ui_budget",
   "tab_boissons",     "Boissons",           "champagne-glasses",       "ui_boissons",
   "tab_nourriture",   "Nourriture",         "utensils",                "ui_nourriture",
   "tab_simulation",   "Simulation",         "sliders",                 "ui_simulation",
@@ -49,10 +49,11 @@ PROFILS <- list(
   # Les associés : tout, compta et coûts du personnel compris.
   admin     = "*",
   
-  support   = c("tab_maintenant", "tab_detail", "tab_historique", "tab_annee",
-              "tab_budget", "tab_boissons", "tab_nourriture",
-              "tab_simulation", "tab_travail", "tab_planning", "tab_compta",
-              "tab_comparaison"),
+  support   = c("tab_maintenant", "tab_detail", 
+                # "tab_historique", "tab_annee","tab_budget", 
+                "tab_boissons", "tab_nourriture",
+                "tab_simulation", "tab_travail", "tab_planning", "tab_compta",
+                "tab_comparaison"),
   
   service   = c("tab_maintenant", "tab_detail", "tab_boissons", 
                 "tab_nourriture", "tab_reservations", "tab_travail",
@@ -62,7 +63,7 @@ PROFILS <- list(
                 "tab_nourriture", "tab_reservations"),
   
   # Public : pour présenter à l'extérieur
-  public = c("tab_maintenant", "tab_historique", "tab_annee"),
+  public = c("tab_maintenant"),
 
   # Aucun onglet au-delà de l'onglet de départ.
   invite    = character(0)

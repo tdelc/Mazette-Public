@@ -261,6 +261,11 @@ ui_travail <- function() {
       title = "Sources",
       icon = icon("layer-group"),
       ui_travail_sources()
+    ),
+    nav_panel(
+      title = "Planning",
+      icon = icon("calendar-days"),
+      ui_planning()
     )
   )
 }
@@ -547,6 +552,12 @@ ui_compta <- function() {
       icon = icon("wand-magic-sparkles"),
       value = "projection",
       ui_compta_projection()
+    ),
+    nav_panel(
+      title = "Budget",
+      icon = icon("bullseye"),
+      value = "budget",
+      ui_budget()
     )
   )
 }
@@ -950,7 +961,7 @@ ui_compta_generale <- function() {
 ui_annee <- function() {
   tagList(
     # Bandeau si des mois récents de l'année regardée sont douteux ou écartés.
-    uiOutput("annee_compta_alerte", class = "zone-alerte"),
+    # uiOutput("annee_compta_alerte", class = "zone-alerte"),
     card(
       card_header("Suivi de l'année en cours (à date)"),
       layout_columns(
@@ -971,27 +982,27 @@ ui_annee <- function() {
       full_screen = TRUE,
       card_header("Écart cumulé de CA vs N-1 (même semaine, même jour)"),
       plotlyOutput("annee_ecart_ym1", height = "340px")
-    ),
-    card(
-      full_screen = TRUE,
-      card_header("Marge cumulée avant amortissements"),
-      plotlyOutput("annee_marge", height = "340px"),
-      div(class = "small text-muted",
-          "Marge = CA + autres produits − matières − rémunérations − frais ",
-          "généraux + résultat financier : la même que dans le volet Compta.",
-          tags$br(),
-          "Elle est mensuelle : ses charges sont réparties uniformément sur les ",
-          "jours d'ouverture du mois. Le cumul est donc exact à chaque fin de ",
-          "mois, seul le chemin à l'intérieur du mois est lissé.")
-    ),
-    card(
-      full_screen = TRUE,
-      card_header("Écart cumulé de marge vs N-1"),
-      plotlyOutput("annee_ecart_marge", height = "340px"),
-      div(class = "small text-muted",
-          "L'écart n'existe qu'aux dates où la comptabilité des deux années ",
-          "est là.")
     )
+    # card(
+    #   full_screen = TRUE,
+    #   card_header("Marge cumulée avant amortissements"),
+    #   plotlyOutput("annee_marge", height = "340px"),
+    #   div(class = "small text-muted",
+    #       "Marge = CA + autres produits − matières − rémunérations − frais ",
+    #       "généraux + résultat financier : la même que dans le volet Compta.",
+    #       tags$br(),
+    #       "Elle est mensuelle : ses charges sont réparties uniformément sur les ",
+    #       "jours d'ouverture du mois. Le cumul est donc exact à chaque fin de ",
+    #       "mois, seul le chemin à l'intérieur du mois est lissé.")
+    # ),
+    # card(
+    #   full_screen = TRUE,
+    #   card_header("Écart cumulé de marge vs N-1"),
+    #   plotlyOutput("annee_ecart_marge", height = "340px"),
+    #   div(class = "small text-muted",
+    #       "L'écart n'existe qu'aux dates où la comptabilité des deux années ",
+    #       "est là.")
+    # )
   )
 }
 
@@ -1535,6 +1546,16 @@ ui_detail <- function() {
       title = "Par produit",
       icon = icon("box"),
       ui_detail_produit()
+    ),
+    nav_panel(
+      title = "Sur l'année",
+      icon = icon("calendar-check"),
+      ui_annee()
+    ),
+    nav_panel(
+      title = "Historique",
+      icon = icon("chart-line"),
+      ui_historique()
     )
   )
 }
