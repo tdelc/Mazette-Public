@@ -146,6 +146,14 @@ dans [`budget.md`](budget.md).
 - **Pizzwanze** : les soirées pizza, détectées toutes seules (au moins deux
   pizzas différentes vendues le même jour). Ventes par heure, par pizza, et
   l'historique des soirées ; les nouveautés de la carte sont marquées.
+- **Autres plats** : tout le reste du salé et du sucré (soupe, planche,
+  tartinades, brunch, desserts), chaque plat face à son habitude des
+  8 semaines ouvertes précédentes. La **semaine type** donne, jour par jour, la
+  vente ordinaire et la quantité à prévoir (« 8 à 12 » : 12 suffisent quatre
+  jours sur cinq). La **semaine face à l'habitude** montre ce qui sort de la
+  fourchette. Une semaine sans aucune vente d'un plat compte comme une absence
+  de la carte, pas comme un zéro. Hors remises, « Divers nourriture », repas du
+  personnel, farine et consignes.
 
 ### Simulation
 

@@ -1325,6 +1325,11 @@ ui_nourriture <- function() {
       title = "Pizzwanze",
       icon = icon("pizza-slice"),
       ui_pizzwanze()
+    ),
+    nav_panel(
+      title = "Autres plats",
+      icon = icon("bowl-food"),
+      ui_autres_plats()
     )
   )
 }
@@ -1390,6 +1395,62 @@ ui_pizzwanze <- function() {
       full_screen = TRUE,
       card_header("Détail par pizza"),
       DTOutput("pizz_table")
+    )
+  )
+}
+
+# Sous-onglet « Autres plats » : la nourriture hors focaccias et pizzas, chaque
+# plat face à son habitude.
+ui_autres_plats <- function() {
+  layout_sidebar(
+    sidebar = sidebar(
+      title = "Semaine",
+      width = 280,
+      selectInput("plats_semaine", "Semaine analysée", choices = NULL),
+      radioButtons("plats_famille", "Famille", c("Tout", "Salé", "Sucré"),
+                   inline = TRUE),
+      hr(),
+      div(class = "small text-muted",
+          "Tout ce qui est salé ou sucré, ", tags$b("hors focaccias et pizzas."),
+          " Les options sont regroupées avec leur plat.",
+          tags$br(), tags$br(),
+          tags$b("L'habitude"), " d'un plat se mesure sur les ",
+          AUTRES_SEMAINES, " semaines ouvertes précédentes. Une semaine sans ",
+          "aucune vente (rupture, saison) n'y compte pas, et il en faut au ",
+          paste0("moins ", AUTRES_MIN_SEMAINES, "."),
+          tags$br(), tags$br(),
+          "Hors remises, « Divers nourriture », repas du personnel, farine et consignes.")
+    ),
+    uiOutput("plats_kpi"),
+    card(
+      full_screen = TRUE,
+      card_header("La semaine type, jour par jour"),
+      div(class = "table-responsive", uiOutput("plats_type")),
+      div(class = "small text-muted", textOutput("plats_type_note", inline = TRUE))
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("La semaine face à l'habitude"),
+      plotlyOutput("plats_habitude", height = "520px"),
+      div(class = "small text-muted",
+          "La barre va de la plus faible à la plus forte des ", AUTRES_SEMAINES,
+          " semaines précédentes, le trait marque la semaine médiane, et le ",
+          "point la semaine choisie.")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Historique hebdomadaire"),
+      selectInput("plats_produit", NULL, choices = c("Tous les plats" = "")),
+      plotlyOutput("plats_evo", height = "300px")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Détail par plat"),
+      DTOutput("plats_table", fill = FALSE),
+      div(class = "small text-muted",
+          tags$b("Régularité"), " : l'écart courant d'une semaine à la semaine ",
+          "médiane. À ± 15 % ou moins, le plat est très régulier ; au-delà de ",
+          "30 %, variable. Sous 5 portions par semaine, on ne se prononce pas.")
     )
   )
 }
