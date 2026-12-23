@@ -1,4 +1,4 @@
-# Volet « Budget » : chaque poste face à son budget, au mois, à la semaine et
+# Volet « Budget » : chaque poste face à son budget, au mois, au trimestre et
 # sur l'année.
 #
 # Le budget vient des onglets « IMPORT OBJECTIFS » du classeur : la même source
@@ -383,61 +383,66 @@ couleur_budget <- function(s) {
             TRUE       ~ COUL_ROUGE)
 }
 
-#### La semaine ####
+#### Le trimestre ####
 
-#' Les semaines d'un mois : CA, travail et achats facturés, face à leur part
-#' du budget. Les semaines à cheval sont coupées au mois. Les autres postes
-#' tombent une fois par mois : les suivre à la semaine n'apprendrait rien.
+#' Un trimestre, dans la forme de situation_mois() : la somme de ses mois. Un
+#' mois à venir compte pour son budget dans BUDGET et FINAL, pour rien dans
+#' les montants à date.
 #'
-#' @param achats_jour DATE + ACHATS, les factures à leur date (grand livre),
-#'   ou NULL.
-semaines_budget <- function(mois, a_date, budget, db_objectifs, reels, ca_jour,
-                            travail_jour, achats_jour = NULL) {
-  mois <- floor_date(as.Date(mois), "month")
-  b <- budget %>% filter(PERIODE == mois)
-  if (!nrow(b)) return(NULL)
-  bud <- function(p) sum(b$BUDGET[b$POSTE == p])
-  poids <- poids_du_mois(mois, db_objectifs)
-  fin <- fin_ecoulee(poids, a_date)
-  k <- calage_travail(reels, travail_jour, mois)
-  somme <- function(d, col) {
-    if (is.null(d)) return(tibble(DATE = as.Date(character()), V = numeric()))
-    d %>% group_by(DATE) %>% summarise(V = sum(.data[[col]], na.rm = TRUE),
-                                       .groups = "drop")
-  }
-  poids %>%
-    left_join(somme(ca_jour, "CA") %>% rename(CA = V), by = "DATE") %>%
-    left_join(somme(travail_jour, "COUT") %>% rename(TRAVAIL = V), by = "DATE") %>%
-    left_join(somme(achats_jour, "ACHATS") %>% rename(ACHATS = V), by = "DATE") %>%
-    mutate(across(c(CA, TRAVAIL, ACHATS), ~replace_na(., 0)),
-           TRAVAIL = TRAVAIL * k, PASSE = DATE <= fin,
-           SEMAINE = floor_date(DATE, "week", week_start = 1)) %>%
-    group_by(SEMAINE) %>%
-    # Le budget d'une semaine entamée s'arrête où s'arrête le réel ; celui
-    # d'une semaine à venir est entier.
-    summarise(DU = min(DATE), AU = max(DATE), ENTAMEE = any(PASSE),
-              COMPLETE = all(PASSE),
-              B_CA      = bud("CA") * sum(ca[PASSE | !any(PASSE)]),
-              B_TRAVAIL = bud("REMUNERATION") * sum(ouverts[PASSE | !any(PASSE)]),
-              B_ACHATS  = bud("MATIERES") * sum(ca[PASSE | !any(PASSE)]),
-              across(c(CA, TRAVAIL, ACHATS), ~ sum(.[PASSE])),
-              .groups = "drop") %>%
-    # Un bout de semaine sans jour d'ouverture (un lundi 30) ne dit rien.
-    filter(B_CA > 0 | B_TRAVAIL > 0 | CA > 0) %>%
-    mutate(across(c(CA, TRAVAIL, ACHATS), ~ if_else(ENTAMEE, ., NA_real_)),
-           TRAVAIL = if_else(TRAVAIL > 0, TRAVAIL, NA_real_),
-           ACHATS = if (is.null(achats_jour)) NA_real_ else ACHATS)
-}
+#' @param situations les situations_mois() empilées (situation_annee()) ; les
+#'   mois des autres trimestres sont ignorés.
+#' @return NULL si aucun mois du trimestre n'est entamé.
+situation_trimestre <- function(trimestre, situations, budget) {
+  trimestre <- floor_date(as.Date(trimestre), "quarter")
+  if (!nrow(situations)) return(NULL)
+  d <- situations %>%
+    filter(floor_date(PERIODE, "quarter") == trimestre) %>% arrange(PERIODE)
+  if (!nrow(d)) return(NULL)
 
-#' Les achats (comptes 60) à la date de leur facture. Le grand livre ne
-#' commence qu'à la bascule vers Odoo : avant, rien.
-achats_par_jour <- function(ecritures, mois) {
-  if (is.null(ecritures) || !nrow(ecritures) || mois < BASCULE_ODOO) return(NULL)
-  ecritures %>%
-    filter(startsWith(as.character(COMPTE), "60"),
-           floor_date(DATE, "month") == mois) %>%
-    group_by(DATE) %>%
-    summarise(ACHATS = sum(DEBIT - CREDIT, na.rm = TRUE), .groups = "drop")
+  # Le budget des mois pas encore entamés, soldes compris.
+  suite <- budget %>%
+    filter(floor_date(PERIODE, "quarter") == trimestre,
+           !PERIODE %in% d$PERIODE) %>%
+    inner_join(POSTES_BUDGET %>% select(POSTE, SENS), by = "POSTE")
+  a_venir <- vapply(unique(d$POSTE), function(p) switch(
+    p,
+    RESULTAT = sum(suite$SENS * suite$BUDGET),
+    MARGE = sum((suite$SENS * suite$BUDGET)[suite$POSTE != "AMORTISSEMENT"]),
+    sum(suite$BUDGET[suite$POSTE == p])), 0)
+
+  # Un seul mois estimé suffit à rendre le trimestre estimé ; la source dit
+  # lesquels, sauf s'ils le sont tous.
+  pire <- function(st) c(intersect(c("Estimé", "Provisoire"), st), st[1])[1]
+  origine <- function(st, source, mois) {
+    p <- pire(st)
+    if (all(st == p)) return(if (n_distinct(source) == 1) source[1] else "")
+    paste(paste(vecteur_mois_court[month(mois[st == p])], collapse = ", "),
+          "seulement")
+  }
+  s <- d %>%
+    mutate(POSTE = factor(POSTE, levels = unique(POSTE))) %>%
+    group_by(POSTE) %>%
+    summarise(LIBELLE = LIBELLE[1], SENS = SENS[1],
+              SOURCE = if (as.character(POSTE[1]) %in% names(SOLDES_BUDGET)) ""
+                       else origine(STATUT, SOURCE, PERIODE),
+              STATUT = pire(STATUT),
+              across(c(BUDGET, BUDGET_DATE, ATTENDU, REEL, FINAL), sum),
+              .groups = "drop") %>%
+    mutate(POSTE = as.character(POSTE),
+           BUDGET = BUDGET + a_venir[POSTE], FINAL = FINAL + a_venir[POSTE])
+
+  # Les matières se jugent au CA du trimestre, pas mois par mois.
+  ca <- s[s$POSTE == "CA", ]
+  if (ca$BUDGET_DATE > 0)
+    s <- s %>% mutate(ATTENDU = if_else(
+      POSTE == "MATIERES", BUDGET_DATE * ca$REEL / ca$BUDGET_DATE, ATTENDU))
+
+  s %>%
+    mutate(PERIODE = trimestre, FIN = max(d$FIN),
+           FINI = all(d$FINI) & !nrow(suite),
+           ECART = REEL - BUDGET_DATE, GAIN = SENS * ECART) %>%
+    select(PERIODE, FIN, FINI, POSTE, LIBELLE, SENS, BUDGET, BUDGET_DATE,
+           ATTENDU, REEL, FINAL, ECART, GAIN, STATUT, SOURCE)
 }
 
 #### L'année ####
@@ -473,13 +478,9 @@ cumul_annee <- function(situations, budget, annee, poste = "RESULTAT") {
 
 #### Rendus ####
 
-# « 1 au 6 déc. », sans la locale du serveur.
-label_jours <- function(du, au)
-  paste0(mday(du), if_else(du == au, "", paste0(" au ", mday(au))), " ",
-         vecteur_mois_court[month(du)])
-
-#' La phrase du haut : où en est le mois, et à cause de quoi.
-phrase_budget <- function(s) {
+#' La phrase du haut : où en est la période, et à cause de quoi.
+#' @param unite "mois" ou "trimestre", comme etiquette_periode().
+phrase_budget <- function(s, unite = "mois") {
   r <- s %>% filter(POSTE == "RESULTAT")
   if (is.na(r$REEL)) return(NULL)
   p <- s %>% filter(POSTE %in% POSTES_BUDGET$POSTE, !is.na(GAIN), abs(GAIN) >= 100)
@@ -488,8 +489,8 @@ phrase_budget <- function(s) {
                              euro_signe(d$GAIN), ")", collapse = ", ")
   aide  <- p %>% filter(GAIN > 0) %>% arrange(desc(GAIN)) %>% head(2)
   pese  <- p %>% filter(GAIN < 0) %>% arrange(GAIN) %>% head(2)
-  quand <- if (r$FINI) etiquette_periode(r$PERIODE)
-           else paste0(etiquette_periode(r$PERIODE), ", au ",
+  quand <- if (r$FINI) etiquette_periode(r$PERIODE, unite)
+           else paste0(etiquette_periode(r$PERIODE, unite), ", au ",
                        format(r$FIN, "%d/%m"))
   paste0(
     quand, " : résultat ", if (r$STATUT == "Comptabilisé") "" else "estimé ",
@@ -518,8 +519,9 @@ pastille_statut <- function(statut)
                              statut == "Provisoire" ~ COUL_NEUTRE,
                              TRUE                   ~ COUL_VERT))
 
-#' Le tableau du mois, un poste par ligne, dans l'ordre du compte de résultat.
-table_budget_mois <- function(s) {
+#' Le tableau d'une période, un poste par ligne, dans l'ordre du compte de
+#' résultat.
+table_budget_periode <- function(s, unite = "mois") {
   coul <- couleur_budget(s)
   ca <- s[match("CA", s$POSTE), ]
   chiffre <- function(x, style = NULL) tags$td(class = "bud-num", style = style, x)
@@ -545,9 +547,10 @@ table_budget_mois <- function(s) {
   div(class = "bud-cadre", tags$table(
     class = "bud-table",
     tags$thead(tags$tr(
-      tags$th("Poste"), tags$th("Budget du mois"), tags$th("Budget à date"),
+      tags$th("Poste"), tags$th(paste("Budget du", unite)), tags$th("Budget à date"),
       tags$th("Réel à date"), tags$th("Écart"), tags$th("% CA budget"),
-      tags$th("% CA réel"), tags$th("Fin de mois"), tags$th(class = "bud-source", "Source"))),
+      tags$th("% CA réel"), tags$th(paste("Fin de", unite)),
+      tags$th(class = "bud-source", "Source"))),
     tags$tbody(lapply(seq_len(nrow(s)), ligne))))
 }
 
@@ -562,7 +565,7 @@ graph_ecarts_budget <- function(s) {
   p <- s %>% filter(POSTE %in% POSTES_BUDGET$POSTE)
   if (is.na(r$REEL))
     return(plotly_empty(type = "scatter", mode = "markers") %>%
-             layout(title = list(text = "Pas assez de données pour ce mois")))
+             layout(title = list(text = "Pas assez de données pour cette période")))
   noms <- c("Résultat au budget", p$LIBELLE, "Résultat réel ou estimé")
   val  <- c(r$BUDGET_DATE, p$GAIN, r$REEL)
   plot_ly(
@@ -580,41 +583,6 @@ graph_ecarts_budget <- function(s) {
            yaxis = list(title = "€", zeroline = TRUE, zerolinecolor = "#8d7b68"),
            margin = list(b = 90, t = 30), showlegend = FALSE,
            paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)")
-}
-
-#' Le tableau des semaines du mois.
-table_budget_semaines <- function(w) {
-  if (is.null(w) || !nrow(w)) return(NULL)
-  paire <- function(reel, bud, sens) {
-    if (is.na(reel))
-      return(list(tags$td(class = "bud-num", "—"),
-                  tags$td(class = "bud-num text-muted", euro_exact(bud))))
-    g <- sens * (reel - bud)
-    coul <- if (g >= -1) COUL_VERT
-            else if (g >= -TOLERANCE_BUDGET * bud) COUL_AMBRE else COUL_ROUGE
-    list(tags$td(class = "bud-num",
-                 style = paste0("color:", coul, ";background:", coul, "1f;",
-                                "font-weight:600;"), euro_exact(reel)),
-         tags$td(class = "bud-num text-muted", euro_exact(bud)))
-  }
-  div(class = "bud-cadre", tags$table(
-    class = "bud-table",
-    tags$thead(tags$tr(
-      tags$th("Semaine"), tags$th("CA"), tags$th("budget"),
-      tags$th("Travail"), tags$th("budget"), tags$th("Travail / CA"),
-      tags$th("Achats facturés"), tags$th("budget"))),
-    tags$tbody(lapply(seq_len(nrow(w)), function(i) {
-      l <- w[i, ]
-      tags$tr(
-        tags$td(class = "bud-poste", label_jours(l$DU, l$AU),
-                if (l$ENTAMEE && !l$COMPLETE)
-                  span(class = "text-muted", " (en cours)")),
-        paire(l$CA, l$B_CA, 1), paire(l$TRAVAIL, l$B_TRAVAIL, -1),
-        tags$td(class = "bud-num", format_pct(ratio_signe(l$TRAVAIL, l$CA))),
-        # Une facture couvre souvent plusieurs semaines : pas de verdict.
-        tags$td(class = "bud-num", euro_exact(l$ACHATS)),
-        tags$td(class = "bud-num text-muted", euro_exact(l$B_ACHATS)))
-    }))))
 }
 
 #' L'année d'un coup d'œil : un mois par ligne, l'effet de chaque poste sur le

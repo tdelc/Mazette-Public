@@ -1014,27 +1014,31 @@ ui_budget <- function() {
       id = "budget_tabs",
       nav_panel(title = "Le mois", icon = icon("calendar-day"), value = "mois",
                 ui_budget_mois()),
+      nav_panel(title = "Le trimestre", icon = icon("calendar-days"),
+                value = "trimestre", ui_budget_trimestre()),
       nav_panel(title = "L'année", icon = icon("calendar"), value = "annee",
                 ui_budget_annee())
     )
   )
 }
 
-ui_budget_mois <- function() {
+# Une période face au budget : même lecture au mois et au trimestre.
+ui_budget_periode <- function(prefixe, choix, libelle, ...) {
+  id <- function(x) paste0(prefixe, "_", x)
   tagList(
     layout_columns(
       fill = FALSE,
       col_widths = breakpoints(sm = 12, lg = c(3, 9)),
-      selectInput("bud_mois", "Mois", choices = NULL),
-      div(class = "align-self-center", textOutput("bud_phrase"))
+      selectInput(choix, libelle, choices = NULL),
+      div(class = "align-self-center", textOutput(id("phrase")))
     ),
-    uiOutput("bud_kpi"),
+    uiOutput(id("kpi")),
     card(
       full_screen = TRUE,
       card_header("Chaque poste face à son budget", badge_tva("HTVA")),
-      uiOutput("bud_table"),
+      uiOutput(id("table")),
       div(class = "small text-muted",
-          tags$b("Budget à date"), " : la part du budget du mois qui revient",
+          tags$b("Budget à date"), " : la part du budget qui revient",
           " aux jours écoulés. Le CA et les matières suivent le poids de chaque",
           " jour, les rémunérations les jours d'ouverture, le reste les jours",
           " du calendrier.", tags$br(),
@@ -1050,16 +1054,24 @@ ui_budget_mois <- function() {
     card(
       full_screen = TRUE,
       card_header("Ce qui éloigne du résultat prévu"),
-      plotlyOutput("bud_ecarts", height = "380px")
+      plotlyOutput(id("ecarts"), height = "380px")
     ),
+    ...
+  )
+}
+
+ui_budget_mois <- function() ui_budget_periode("bud", "bud_mois", "Mois")
+
+ui_budget_trimestre <- function() {
+  ui_budget_periode(
+    "bud_trim", "bud_trim", "Trimestre",
     card(
       full_screen = TRUE,
-      card_header("Semaine par semaine", badge_tva("HTVA")),
-      uiOutput("bud_semaines"),
+      card_header("Mois par mois : effet de chaque poste sur le résultat"),
+      uiOutput("bud_trim_detail"),
       div(class = "small text-muted",
-          "Les semaines à cheval sur deux mois sont coupées. Les achats sont",
-          " rangés à la date de leur facture : les dernières semaines se",
-          " remplissent à mesure que la comptabilité est encodée.")
+          "Un montant positif améliore le résultat. En italique, un montant",
+          " estimé.")
     )
   )
 }

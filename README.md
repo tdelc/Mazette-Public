@@ -36,7 +36,7 @@ Rscript essai_odoo_api.R          # vérifier la connexion Odoo, sans rien écri
 |---|---|
 | [`R/`](R/README.md) | la logique |
 | [`tests/`](tests/README.md) | la suite de tests, sans framework |
-| [`docs/`](docs/README.md) | les trois vignettes |
+| [`docs/`](docs/README.md) | les trois vignettes, et une page sur le budget et sur le journal d'usage |
 | [`www/`](www/README.md) | feuille de style, icônes, manifeste d'application |
 | [`outputs/`](outputs/README.md) | le cache local des données, jamais versionné |
 | `logos/` | les logos des brassins |

@@ -106,14 +106,17 @@ rémunérations, frais généraux, taxes, charges financières, amortissements.
 
 - **Le mois** : une phrase de résumé, le budget à date, le réel, l'écart et la
   fin de mois attendue pour chaque poste, puis ce qui éloigne du résultat
-  prévu, et les semaines (CA, travail, achats facturés).
+  prévu.
+- **Le trimestre** : la même lecture sur trois mois, puis le détail de chaque
+  mois.
 - **L'année** : l'effet de chaque poste sur le résultat, mois par mois, et où
   l'année atterrirait si le reste se passait comme au budget.
 
 Un montant **estimé** n'est pas encore comptabilisé : il vient des heures
 pointées, ou du niveau habituel. Un montant **provisoire** est celui d'un mois
 qui vient de finir. Les matières sont jugées à CA égal : en acheter plus parce
-qu'on vend plus n'est pas un dépassement.
+qu'on vend plus n'est pas un dépassement. Les règles et les choix faits sont
+dans [`budget.md`](budget.md).
 
 ### Boissons
 

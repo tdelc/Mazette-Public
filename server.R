@@ -2160,6 +2160,10 @@ server <- function(input, output, session) {
     updateSelectInput(session, "bud_mois",
                       choices = setNames(as.character(mois),
                                          etiquette_periode(mois)))
+    trim <- unique(floor_date(mois, "quarter"))
+    updateSelectInput(session, "bud_trim",
+                      choices = setNames(as.character(trim),
+                                         etiquette_periode(trim, "trimestre")))
     updateSelectInput(session, "bud_annee", choices = unique(year(mois)))
   })
 
@@ -2183,15 +2187,27 @@ server <- function(input, output, session) {
 
   output$bud_phrase <- renderText(phrase_budget(req(bud_situation())))
   output$bud_kpi    <- renderUI(kpi_budget(req(bud_situation())))
-  output$bud_table  <- renderUI(table_budget_mois(req(bud_situation())))
+  output$bud_table  <- renderUI(table_budget_periode(req(bud_situation())))
   output$bud_ecarts <- renderPlotly(graph_ecarts_budget(req(bud_situation())))
-  output$bud_semaines <- renderUI({
-    m <- bud_mois_val()
-    table_budget_semaines(semaines_budget(
-      m, date_veille, req(BUDGET()), DB_OBJECTIFS, bud_reels(), bud_ca_jour(),
-      bud_travail_jour(),
-      achats_par_jour(if (exists("DB_ECRITURES")) DB_ECRITURES, m)))
+  # Le trimestre : la somme de ses mois, puis le détail de chacun.
+  bud_trim_mois <- reactive({
+    t <- suppressWarnings(as.Date(req(input$bud_trim)))
+    req(!is.na(t))
+    situation_annee(year(t), date_veille, req(BUDGET()), DB_OBJECTIFS,
+                    bud_reels(), bud_ca_jour(), bud_travail_jour()) %>%
+      filter(floor_date(PERIODE, "quarter") == t)
   })
+  bud_trim_situation <- reactive(
+    situation_trimestre(input$bud_trim, bud_trim_mois(), req(BUDGET())))
+
+  output$bud_trim_phrase <- renderText(
+    phrase_budget(req(bud_trim_situation()), "trimestre"))
+  output$bud_trim_kpi    <- renderUI(kpi_budget(req(bud_trim_situation())))
+  output$bud_trim_table  <- renderUI(
+    table_budget_periode(req(bud_trim_situation()), "trimestre"))
+  output$bud_trim_ecarts <- renderPlotly(
+    graph_ecarts_budget(req(bud_trim_situation())))
+  output$bud_trim_detail <- renderUI(table_budget_annee(bud_trim_mois()))
 
   output$bud_annee_kpi <- renderUI(
     kpi_budget_annee(bud_situations(), req(BUDGET()), bud_annee_val()))
