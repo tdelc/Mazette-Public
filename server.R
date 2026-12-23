@@ -93,12 +93,13 @@ server <- function(input, output, session) {
     pull(d)
 
   # #### Login ####
-  # Le mot de passe désigne un profil, donc une liste d'onglets (cf. R/acces.R).
+  # L'identifiant est un profil, donc une liste d'onglets ; le mot de passe dit
+  # qui se connecte (cf. R/acces.R).
   observeEvent(input$boutton_log, {
-    acces <- verifie_acces(DB_PASSWORD, input$password)
+    acces <- verifie_acces(DB_PASSWORD, input$identifiant, input$password)
 
     if (is.null(acces)) {
-      output$text_log <- renderText("Erreur dans le mot de passe")
+      output$text_log <- renderText("Identifiant ou mot de passe incorrect")
       return()
     }
 

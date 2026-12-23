@@ -66,6 +66,7 @@ ui_login <- function() {
       card_body(
         p("Tableau de bord", class = "text-muted mb-3"),
         div(textOutput("text_log"), style = "color:#c0392b; min-height: 1.2em;"),
+        textInput("identifiant", "Identifiant", ""),
         passwordInput("password", "Mot de passe", ""),
         actionButton("boutton_log", "Entrer", class = "btn-primary w-100")
       )

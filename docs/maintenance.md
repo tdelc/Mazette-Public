@@ -320,14 +320,20 @@ Un onglet du classeur principal, `IMPORT PASS NEW` :
 | `Date_debut`, `Date_fin` | période de validité | `01/09/2026` → `31/12/2026` |
 | `pass` | le mot de passe (sensible à la casse) | `mazette2026` |
 | `nom` | affiché une fois connecté | `Boris` |
-| `role` | le profil | `service` |
+| `role` | le profil, **et l'identifiant** à taper pour se connecter | `service` |
 | `onglets` | onglets **en plus** du profil, ou `*` pour tout ; vide en général | `compta, travail` |
 | `actif` | `non` coupe l'accès sans effacer la ligne | `oui` |
 
 Les profils (`admin`, `support`, `service`, `transfo`, `public`, `invite`)
 sont définis dans `PROFILS`, `R/acces.R` : leur contenu est décrit dans la
 vignette [utilisation](utilisation.md#se-connecter-et-ce-quon-voit). Un rôle
-vide ou mal orthographié n'ouvre que l'onglet *Maintenant*.
+vide ou mal orthographié n'ouvre que l'onglet *Maintenant*, avec
+l'identifiant `invite`.
+
+L'identifiant et le mot de passe doivent venir de la même ligne : le mot de
+passe d'un `service` est refusé avec l'identifiant `admin`. Plusieurs personnes
+peuvent avoir le même identifiant ; donnez à chacune son mot de passe, c'est
+lui qui dit quel nom afficher. Sans colonne `role`, tout le monde est `admin`.
 
 Un changement dans le classeur prend effet **au prochain import**. Un
 changement de profil (`PROFILS`) demande de republier l'application.
@@ -395,7 +401,7 @@ qui est noté, comment le lire et ses limites :
 
 | Symptôme | Cause probable |
 |---|---|
-| Aucun mot de passe n'est accepté | l'onglet `IMPORT PASS NEW` a été renommé, ou `Date_fin` est dépassée |
+| Personne n'arrive à se connecter | l'onglet `IMPORT PASS NEW` a été renommé, ou `Date_fin` est dépassée |
 | La date est ambre ou rouge | l'import du matin n'a pas tourné : voir l'onglet *Actions*, le script Apps Script, ou l'expiration d'un jeton |
 | L'import échoue sur une table manquante | un onglet du classeur a été renommé ou vidé ; le message nomme la table |
 | Erreur d'authentification Drive | `LINK_JSON` injoignable, clé révoquée, ou fichier plus partagé avec le compte de service |

@@ -14,10 +14,10 @@ ordre : **qu'est-ce qui se passe maintenant**, **qu'est-ce qui s'est passé**,
 
 ## Se connecter, et ce qu'on voit
 
-Un mot de passe par personne. Il ouvre un **profil**, c'est-à-dire une liste
-d'onglets : on ne voit que ceux auxquels on a droit, les autres n'existent pas
-dans la page. Votre nom s'affiche en haut à droite, à côté du bouton de
-déconnexion.
+L'**identifiant** est votre profil (`admin`, `support`, `service`…, majuscules
+ou non), le **mot de passe** est le vôtre. Le profil est une liste d'onglets :
+on ne voit que ceux auxquels on a droit, les autres n'existent pas dans la
+page. Votre nom s'affiche en haut à droite, à côté du bouton de déconnexion.
 
 | Profil | Onglets |
 |---|---|
@@ -25,7 +25,7 @@ déconnexion.
 | `support` | tout sauf Réservations |
 | `service` | Maintenant, Ventes, Boissons, Nourriture, Réservations, Travail, Planning |
 | `transfo` | Maintenant, Ventes, Boissons, Nourriture, Réservations |
-| `public` | Maintenant, Historique, Année — pour présenter à l'extérieur |
+| `public` | Maintenant seulement — pour présenter à l'extérieur |
 | `invite` | Maintenant seulement |
 
 Un onglet manque ? C'est votre profil : voir [maintenance](maintenance.md#mots-de-passe-et-profils).

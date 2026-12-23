@@ -235,7 +235,8 @@ ok("une charge se cumule en positif",
 
 #### L'accès ####
 suppressMessages(source("R/acces.R", encoding = "UTF-8", local = TRUE))
+# Le budget est un sous-onglet de Compta.
 ok("le budget porte des salaires : ni service, ni transfo, ni public",
    !any(vapply(c("service", "transfo", "public", "invite"), function(r)
-     "tab_budget" %in% onglets_du_profil(r), TRUE)) &&
-     "tab_budget" %in% onglets_du_profil("support"))
+     "tab_compta" %in% onglets_du_profil(r), TRUE)) &&
+     "tab_compta" %in% onglets_du_profil("support"))

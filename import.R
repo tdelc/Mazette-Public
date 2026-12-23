@@ -439,8 +439,8 @@ cli::cli_h3("Import de la DB PASSWORD")
 # R/acces.R) ; absentes, chaque mot de passe a tous les droits.
 #
 #   nom     à qui appartient ce mot de passe
-#   role    un profil de PROFILS (R/acces.R) ; inconnu ou vide = l'onglet de
-#           départ seulement
+#   role    un profil de PROFILS (R/acces.R), qui est aussi l'identifiant de
+#           connexion ; inconnu ou vide = "invite", l'onglet de départ seulement
 #   onglets onglets en plus du rôle : "compta, travail", ou "*" pour tout
 #   actif   "non" coupe l'accès sans effacer la ligne
 DB_PASSWORD <- IMPORT_PASS |>

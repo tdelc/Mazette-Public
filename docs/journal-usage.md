@@ -18,7 +18,7 @@ Une ligne par geste, à partir de la connexion. Un exemple inventé :
 | Colonne | Contenu |
 |---|---|
 | `JOUR`, `HEURE` | à l'heure de Bruxelles |
-| `QUI`, `ROLE` | le `nom` et le `role` du mot de passe utilisé |
+| `QUI`, `ROLE` | le `nom` lié au mot de passe, et l'identifiant (le profil) |
 | `SESSION` | un code par ouverture du dashboard, pour regrouper les gestes d'une visite |
 | `ACTION` | `connexion`, `onglet`, `filtre`, `bouton`, `section` (un volet déplié), `fin` |
 | `ONGLET`, `SOUS_ONGLET` | où la personne se trouvait |

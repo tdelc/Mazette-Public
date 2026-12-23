@@ -123,26 +123,45 @@ droits_ligne <- function(ligne) {
   ))
 }
 
-# Vérifie une saisie contre DB_PASSWORD à une date donnée. Renvoie NULL en
-# cas de refus, sinon l'identité et ses droits. Sensible à la casse ; les
-# espaces autour sont ignorés.
-verifie_acces <- function(db_password, saisie, date = today()) {
-  if (is.null(saisie) || length(saisie) != 1 || is.na(saisie)) return(NULL)
-  saisie <- trimws(as.character(saisie))
-  if (!nzchar(saisie)) return(NULL)
+# Le profil d'un rôle écrit dans le Sheet, qui est aussi l'identifiant de
+# connexion. Un rôle vide ou inconnu se connecte comme « invite » : mêmes
+# droits, et personne ne reste sans identifiant valable.
+profil_du_role <- function(role) {
+  role <- tolower(trimws(as.character(role)))
+  ifelse(role %in% names(PROFILS), role, "invite")
+}
+
+# Un champ de l'écran de connexion, sans espaces autour ; "" s'il est vide.
+champ_saisi <- function(x) {
+  if (is.null(x) || length(x) != 1 || is.na(x)) "" else trimws(as.character(x))
+}
+
+# Vérifie un identifiant (un nom de profil) et un mot de passe contre
+# DB_PASSWORD à une date donnée. Renvoie NULL en cas de refus, sinon
+# l'identité et ses droits. Seul le mot de passe est sensible à la casse.
+#
+# Plusieurs personnes peuvent partager un identifiant : le mot de passe dit
+# laquelle se connecte, donc le nom affiché et noté au journal d'usage.
+verifie_acces <- function(db_password, identifiant, mot_de_passe,
+                          date = today()) {
+  identifiant  <- tolower(champ_saisi(identifiant))
+  mot_de_passe <- champ_saisi(mot_de_passe)
+  if (!nzchar(identifiant) || !nzchar(mot_de_passe)) return(NULL)
 
   candidats <- db_password %>%
-    filter(ACTIF, DATE_DEBUT <= date, DATE_FIN >= date, PASS == saisie)
+    filter(ACTIF, DATE_DEBUT <= date, DATE_FIN >= date,
+           PASS == mot_de_passe, profil_du_role(ROLE) == identifiant)
   if (nrow(candidats) == 0) return(NULL)
 
-  # Deux lignes pour un même mot de passe : la première, avec un avertissement.
+  # Deux lignes pour un même couple : la première, avec un avertissement.
   if (nrow(candidats) > 1)
     cli::cli_alert_warning(
-      "Mot de passe partag\u00e9 par {nrow(candidats)} lignes d'IMPORT PASS ; la premi\u00e8re l'emporte.")
+      "Mot de passe partag\u00e9 par {nrow(candidats)} lignes {identifiant} d'IMPORT PASS ; la premi\u00e8re l'emporte.")
 
   ligne <- candidats[1, ]
+  ligne$ROLE <- identifiant
   list(NOM     = if (is.na(ligne$NOM) || !nzchar(ligne$NOM)) "Mazette" else ligne$NOM,
-       ROLE    = ligne$ROLE,
+       ROLE    = identifiant,
        ONGLETS = droits_ligne(ligne))
 }
 
