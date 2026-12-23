@@ -69,6 +69,7 @@ serveur va dans `R/` ou `global.R`, jamais dans `ui.R`.
 | `acces.R` | onglets, profils, droits, constructeurs d'onglets |
 | `connect.R` | quel cache charger, et `TABLES_DASHBOARD` / `TABLES_OPTIONNELLES` |
 | `fraicheur.R`, `import_distant.R` | la date des données, et le déclenchement de l'import sur GitHub |
+| `controles.R`, `journal.R` | l'onglet Contrôles : les contrôles rejoués sur les tables, le journal de l'import et les erreurs des écrans |
 | `donnees.R` | stockage réduit des tickets, nomenclature et TVA des produits |
 | `date.R` | calendrier de référence, `parse_date_souple()` |
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tuiles, couleurs d'objectif, zones d'alerte, tri des tableaux |
@@ -144,7 +145,9 @@ manque.
 | `DB_ONSS` | la paie : heures et coût par mois × secteur |
 | `DB_HEURES_PLANNING` | heures planifiées par jour × service |
 | `DB_VALIDATION_COMPTA` | les décisions prises sur les mois douteux |
-| `CONTROLE_ODOO`, `CONTROLE_ONSS` | les contrôles de lecture, pour les afficher |
+| `CONTROLE_ODOO`, `CONTROLE_COUTURE`, `CONTROLE_ONSS`, `CONTROLE_TVA` | les contrôles de lecture, pour les afficher |
+| `JOURNAL_IMPORT` | ce que l'import a annoncé (messages cli, `warning()`), étape par étape |
+| `HISTORIQUE_IMPORTS` | lignes et dernière date de chaque table, pour les 60 derniers imports |
 | `CONTROLE_BRASSINS` | les contrôles croisés brassins × caisse, pour le volet Brassins |
 
 ### `DB_TICKET` en deux morceaux
@@ -382,5 +385,7 @@ La suite tourne sur GitHub Actions à chaque poussée
 | une source facultative | la lire dans `import.R` dans un `tryCatch`, ajouter sa table à `TABLES_OPTIONNELLES`, faire taire proprement le volet tant qu'elle manque |
 | une année d'objectifs | un onglet `IMPORT OBJECTIFS <année>` dans le classeur, copié du précédent : même forme, numéros de compte en première colonne, aucune ligne vide avant « Résultat avant impôt » |
 | un indicateur à Écarts / Évolution | une ligne dans `INDICATEURS_ANALYSE` (`R/analyse.R`) |
+| un contrôle | une fonction qui rend des lignes `ctl()` et son nom dans `FAMILLES_CONTROLES` (`R/controles.R`) ; une étape d'import, elle, n'a qu'à parler par `cli::cli_alert_warning()` |
+| un onglet réservé à admin | en plus de l'onglet, sa clé dans `ONGLETS_ADMIN` (`R/acces.R`) |
 | une zone d'alerte | `class = "zone-alerte"` dans `ui.R` et son identifiant dans `ZONES_ALERTE` |
 | un compte nouveau | rien si son préfixe est dans `PLAN_PCMN` ; sinon une ligne dans `PLAN_PCMN` |

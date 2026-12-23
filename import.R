@@ -175,8 +175,12 @@ IMPORT_HIST <- read_excel(path_resa,sheet = "RESA")
 
 IMPORT_RESA_SALLE <- NULL
 IMPORT_RESA_EXT <- NULL
-try({IMPORT_RESA_SALLE <- calendar::ic_read(get_path("ICS_SALLE"))},silent=T)
-try({IMPORT_RESA_EXT <- calendar::ic_read(get_path("ICS_TERRASSE"))},silent=T)
+tryCatch({IMPORT_RESA_SALLE <- calendar::ic_read(get_path("ICS_SALLE"))},
+         error = function(e) cli::cli_alert_warning(
+           "Réservations en salle illisibles : {message_public(e)}"))
+tryCatch({IMPORT_RESA_EXT <- calendar::ic_read(get_path("ICS_TERRASSE"))},
+         error = function(e) cli::cli_alert_warning(
+           "Réservations en terrasse illisibles : {message_public(e)}"))
 
 # Heures planifiées
 
@@ -263,15 +267,18 @@ ARCHIVES_CAISSE <- c("IMPORT 2023-2024.RData" = "ID_MAZETTE_2023",
                      "IMPORT 2025.RData"      = "ID_MAZETTE_2025")
 
 for (fichier in names(ARCHIVES_CAISSE)) {
-  lu <- try(load(file.path("outputs", fichier)), silent = TRUE)
-  if (inherits(lu, "try-error"))
-    try({
+  local <- file.path("outputs", fichier)
+  lu <- file.exists(local) &&
+    !inherits(try(load(local), silent = TRUE), "try-error")
+  if (!lu)
+    tryCatch({
       drive_download(drive_get(id = get_path(ARCHIVES_CAISSE[[fichier]])),
                      overwrite = TRUE)
       load(fichier)
-    }, silent = TRUE)
+    }, error = function(e) cli::cli_alert_danger(
+      "Archive {fichier} introuvable : {message_public(e)}"))
 
-  try({
+  tryCatch({
     if (!"BRUSSELS" %in% colnames(IMPORT_DB_JOURS_OLD))
       IMPORT_DB_JOURS_OLD$BRUSSELS = 0
     # Dates alignées avant d'empiler : rbind() ferait du texte d'une Date et
@@ -282,7 +289,8 @@ for (fichier in names(ARCHIVES_CAISSE)) {
     IMPORT_LIGHTSPEED <- rbind(IMPORT_LIGHTSPEED_OLD, IMPORT_LIGHTSPEED)
     IMPORT_TICKET     <- rbind(IMPORT_TICKET_OLD, IMPORT_TICKET)
     IMPORT_CAISSE     <- rbind(IMPORT_CAISSE_OLD, IMPORT_CAISSE)
-  }, silent = TRUE)
+  }, error = function(e) cli::cli_alert_danger(
+    "Archive {fichier} non reprise, son historique manque : {message_public(e)}"))
 }
 
 #### Premiers traitements des données sources ####

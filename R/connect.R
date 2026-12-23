@@ -22,7 +22,12 @@ TABLES_OPTIONNELLES <- c(
   "DB_ONSS",             # heures et coût de paie par mois x secteur (cf. R/sources_travail.R)
   "CONTROLE_ONSS",       # contrôle de lecture du fichier de paie
   "CONTROLE_ODOO",       # contrôle de lecture des écritures Odoo
+  "CONTROLE_COUTURE",    # jonction de l'ancienne compta et d'Odoo
+  "CONTROLE_TVA",        # produits vendus sans taux de TVA
   "CONTROLE_BRASSINS",   # contrôles croisés brassins x caisse (cf. R/brassins_historique.R)
+  # Pour l'onglet « Contrôles » (cf. R/journal.R).
+  "JOURNAL_IMPORT",      # ce que l'import a annoncé, étape par étape
+  "HISTORIQUE_IMPORTS",  # lignes et dernière date de chaque table, par import
   # Copie du classeur de décisions (cf. R/validation.R), pour ne pas rappeler
   # Google à chaque démarrage.
   "DB_VALIDATION_COMPTA", # décisions de validation des mois (cf. R/validation.R)
@@ -129,7 +134,8 @@ refait_import <- function(prefix = PREFIXE_RDS, dossier = "outputs",
                           envir = parent.frame()) {
   cli::cli_h1("Mise à jour des données")
   cli::cli_h2("Importer les DB")
-  print(system.time({source("import.R", local = envir)}))
+  journal <- nouveau_journal()
+  print(system.time(journalise(source("import.R", local = envir), journal)))
 
   date_jour <- max(get("DB_JOURS", envir = envir)$DATE)
   nom       <- nom_rds(date_jour, prefix)
@@ -140,6 +146,15 @@ refait_import <- function(prefix = PREFIXE_RDS, dossier = "outputs",
   if (length(absents))
     stop("L'import n'a pas produit ces tables attendues par le dashboard : ",
          paste(absents, collapse = ", "))
+
+  # La trace de l'import et la taille des tables voyagent avec les données.
+  # L'import précédent se lit avant d'être écrasé par celui-ci.
+  tables <- c(TABLES_DASHBOARD, intersect(TABLES_OPTIONNELLES, ls(envir)))
+  tables <- setdiff(tables, c("JOURNAL_IMPORT", "HISTORIQUE_IMPORTS"))
+  avant  <- journalise(historique_precedent(prefix), journal)
+  assign("HISTORIQUE_IMPORTS",
+         historique_imports(avant, taille_tables(envir, tables)), envir = envir)
+  assign("JOURNAL_IMPORT", journal$lignes, envir = envir)
 
   presentes <- c(TABLES_DASHBOARD, intersect(TABLES_OPTIONNELLES, ls(envir)))
   chemin <- file.path(dossier, nom)

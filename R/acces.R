@@ -36,8 +36,13 @@ ONGLETS <- tibble::tribble(
   "tab_travail",      "Travail",            "person-running",          "ui_travail",
   # "tab_planning",     "Planning",           "calendar-days",           "ui_planning",
   "tab_reservations", "Réservations",       "calendar-check",          "ui_reservations",
-  "tab_comparaison",  "Comparaison",        "code-compare",            "ui_comparaison"
+  "tab_comparaison",  "Comparaison",        "code-compare",            "ui_comparaison",
+  "tab_controles",    "Contrôles",          "stethoscope",             "ui_controles"
 )
+
+# Les onglets du seul rôle admin : ni un autre profil, ni la colonne
+# `onglets` du classeur (même « * ») ne les ouvrent.
+ONGLETS_ADMIN <- "tab_controles"
 
 # L'onglet livré avec la page, ouvert à tout mot de passe valide.
 ONGLET_DEPART <- "tab_maintenant"
@@ -116,11 +121,14 @@ onglets_de_la_liste <- function(liste) {
 # `onglets` s'y ajoute : on écrit "equipe" + "compta" pour un profil standard
 # augmenté d'un onglet, sans inventer un rôle pour une seule personne.
 droits_ligne <- function(ligne) {
-  ordonne_onglets(union(
+  droits <- union(
     ONGLET_DEPART,
-    union(onglets_du_profil(ligne$ROLE), onglets_de_la_liste(ligne$ONGLETS_LISTE))
-  ))
+    union(onglets_du_profil(ligne$ROLE), onglets_de_la_liste(ligne$ONGLETS_LISTE)))
+  if (!est_admin(ligne$ROLE)) droits <- setdiff(droits, ONGLETS_ADMIN)
+  ordonne_onglets(droits)
 }
+
+est_admin <- function(role) identical(tolower(trimws(as.character(role))), "admin")
 
 # Le profil d'un rôle écrit dans le Sheet, qui est aussi l'identifiant de
 # connexion. Un rôle vide ou inconnu se connecte comme « invite » : mêmes

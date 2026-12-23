@@ -16,6 +16,7 @@ Chaque fichier s'ouvre sur un commentaire qui dit son rôle.
 | `connect.R` | quel cache charger, et les tables enregistrées (`TABLES_DASHBOARD`, `TABLES_OPTIONNELLES`) |
 | `usage.R` | le journal d'usage (avec `www/usage.js`) et son envoi par un autre processus |
 | `fraicheur.R`, `import_distant.R` | la date des données ; le déclenchement de l'import sur GitHub |
+| `controles.R`, `journal.R` | l'onglet Contrôles (admin) ; ce que l'import et les écrans ont signalé |
 | `donnees.R` | stockage réduit des tickets, nomenclature et TVA des produits |
 | `date.R` | calendrier de référence et `parse_date_souple()`, LE parseur de dates |
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tri des tableaux, tuiles, couleurs d'objectif, zones d'alerte |

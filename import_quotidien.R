@@ -98,6 +98,15 @@ if (inherits(res, "error")) {
           ctrl$CONTROLE[i])
   }
 
+  # Combien d'avertissements ; leur texte, lui, peut porter des montants.
+  jrn <- tryCatch(get("JOURNAL_IMPORT", envir = globalenv()), error = function(e) NULL)
+  if (is.data.frame(jrn)) {
+    dit("")
+    dit("Journal de l'import : ", sum(jrn$NIVEAU == "alerte"), " alerte(s) et ",
+        sum(jrn$NIVEAU == "attention"), " avertissement(s), à lire dans ",
+        "l'onglet Contrôles du dashboard.")
+  }
+
   # Un import qui réussit sur une source qui n'a pas bougé : on le dit.
   if (is.data.frame(jours) && nrow(jours)) {
     retard <- as.integer(Sys.Date() - max(jours$DATE)) - 1L

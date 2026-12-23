@@ -399,6 +399,16 @@ qui est noté, comment le lire et ses limites :
 
 ## Quand ça casse
 
+Commencez par l'onglet **Contrôles** (identifiant `admin` seulement) :
+
+- **Synthèse** : tous les contrôles, les alertes d'abord — sources en retard,
+  tables absentes ou qui ont rétréci, trous et doublons dans les ventes,
+  compta, paie, brassins, accès, variables manquantes ;
+- **Journal d'import** : les avertissements du dernier import, et les dernières
+  exécutions sur GitHub (avec `GH_TOKEN_IMPORT`) ;
+- **Tables** : la taille de chaque table face à l'import précédent ;
+- **Application** : les erreurs des écrans depuis le dernier démarrage.
+
 | Symptôme | Cause probable |
 |---|---|
 | Personne n'arrive à se connecter | l'onglet `IMPORT PASS NEW` a été renommé, ou `Date_fin` est dépassée |

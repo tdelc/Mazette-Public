@@ -10,7 +10,12 @@ ENV_DONNEES <- environment()
 # Le dernier cache disponible, quelle que soit sa date (cf. R/connect.R) ;
 # l'import tourne ailleurs, chaque matin. La date affichée dans la barre de
 # navigation dit l'âge des données (cf. R/fraicheur.R).
-DONNEES <- connexion_ou_creation(envir = ENV_DONNEES)
+# Ce que le chargement annonce est gardé pour l'onglet Contrôles.
+DONNEES <- journalise(connexion_ou_creation(envir = ENV_DONNEES), JOURNAL_APPLI)
+
+# Les erreurs des écrans aussi, toutes sessions confondues (cf. R/journal.R).
+JOURNAL_APPLI$etape <- ""
+options(shiny.error = note_erreur_shiny)
 
 # Le compteur de versions des données, partagé par toutes les sessions : il
 # apprend aux écrans déjà ouverts que leurs tables ont été remplacées.
@@ -2680,6 +2685,54 @@ server <- function(input, output, session) {
     })
   }
   
+  #### Volet "Contrôles" ####
+
+  # Réservé à admin (cf. ONGLETS_ADMIN dans R/acces.R). L'onglet n'est pas
+  # inséré pour les autres ; req() tient aussi les sorties elles-mêmes.
+  controles_ctx <- reactive({
+    req(est_admin(USER$role))
+    input$controles_relancer
+    VERSION_DONNEES()
+    contexte_controles(ENV_DONNEES, DONNEES$date, VALIDATIONS())
+  })
+  controles <- reactive(tous_controles(controles_ctx()))
+
+  output$controles_resume <- renderUI(resume_controles(controles()))
+
+  output$controles_table <- renderDT({
+    d <- controles()
+    if (!isTRUE(input$controles_tout)) d <- d %>% filter(STATUT != "ok")
+    datatable_controles(table_controles(d), par_page = 50)
+  })
+
+  output$controles_journal <- renderDT({
+    datatable_controles(table_journal(controles_ctx()$t("JOURNAL_IMPORT"),
+                                      !isTRUE(input$controles_journal_tout)),
+                        par_page = 50)
+  })
+
+  controles_executions <- reactive({ controles_ctx(); executions_import() })
+  output$controles_runs_message <- renderUI({
+    r <- controles_executions()
+    if (!r$ok) div(class = "text-muted small", r$message)
+  })
+  output$controles_runs <- renderDT({
+    r <- controles_executions()
+    req(r$ok)
+    datatable(r$table, rownames = FALSE, escape = FALSE, selection = "none",
+              options = list(dom = "t", ordering = FALSE, paging = FALSE))
+  })
+
+  output$controles_tables <- renderDT({
+    datatable_controles(table_tables(controles_ctx()), par_page = 50)
+  })
+
+  # Les plus récentes d'abord.
+  output$controles_appli <- renderDT({
+    datatable_controles(table_journal(controles_ctx()$appli$lignes),
+                        ordre = list(list(0, "desc")))
+  })
+
   #### Volet "Autres plats" ####
   # La nourriture hors focaccias et pizzas (cf. R/autres_plats.R).
 

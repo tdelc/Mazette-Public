@@ -1831,6 +1831,48 @@ ui_maintenant <- function() {
   )
 }
 
+# Onglet « Contrôles », réservé à admin (cf. R/controles.R).
+ui_controles <- function() {
+  tagList(
+    uiOutput("controles_resume"),
+    navset_card_tab(
+      id = "controles_tabs",
+      nav_panel(
+        title = "Synthèse", icon = icon("list-check"), value = "synthese",
+        div(class = "d-flex gap-3 flex-wrap align-items-center",
+            checkboxInput("controles_tout", "Montrer aussi ce qui va bien", FALSE),
+            actionButton("controles_relancer", "Relancer les contrôles",
+                         icon = icon("rotate"),
+                         class = "btn btn-sm btn-outline-secondary")),
+        sortie_controles("controles_table")
+      ),
+      nav_panel(
+        title = "Journal d'import", icon = icon("file-lines"), value = "journal",
+        checkboxInput("controles_journal_tout",
+                      "Montrer tous les messages, pas seulement les alertes", FALSE,
+                      width = "100%"),
+        sortie_controles("controles_journal"),
+        h6("Derniers imports lancés sur GitHub", class = "section-sub mt-3"),
+        uiOutput("controles_runs_message"),
+        sortie_controles("controles_runs")
+      ),
+      nav_panel(
+        title = "Tables", icon = icon("table"), value = "tables",
+        div(class = "small text-muted",
+            "Écart : lignes gagnées ou perdues depuis l'import précédent."),
+        sortie_controles("controles_tables")
+      ),
+      nav_panel(
+        title = "Application", icon = icon("bug"), value = "application",
+        div(class = "small text-muted",
+            "Messages du démarrage et erreurs des écrans, toutes sessions",
+            " confondues, depuis le dernier démarrage de l'application."),
+        sortie_controles("controles_appli")
+      )
+    )
+  )
+}
+
 # #### Coquille ####
 # UI statique : barre de navigation et onglet de départ construits au
 # chargement, avec toutes les dépendances bslib. Le login est un overlay
