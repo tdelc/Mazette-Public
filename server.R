@@ -2232,6 +2232,114 @@ server <- function(input, output, session) {
       cumul_annee(bud_situations(), req(BUDGET()), bud_annee_val(), p), lib[[p]])
   })
 
+  #### Volet "Budget" — L'année prochaine ####
+
+  # L'année qui suit celle des données, et celle-ci : en janvier, on prépare
+  # souvent encore l'année qui commence.
+  observe({
+    req(ONGLETS_PRETS())
+    b <- req(BUDGET())
+    a <- year(date_veille) + 1:0
+    a <- a[(a - 1) %in% year(b$PERIODE)]
+    req(length(a) > 0)
+    updateSelectInput(session, "bsuiv_annee", choices = a)
+  })
+
+  bsuiv_annee <- reactive({
+    a <- suppressWarnings(as.integer(req(input$bsuiv_annee)))
+    req(!is.na(a)); a
+  })
+  bsuiv_base <- reactive({
+    a <- bsuiv_annee() - 1
+    base_budget(
+      situation_annee(a, date_veille, req(BUDGET()), DB_OBJECTIFS, bud_reels(),
+                      bud_ca_jour(), bud_travail_jour()),
+      BUDGET(), a)
+  })
+  bsuiv_calendrier <- reactive(
+    effet_calendrier(bud_ca_jour(), bsuiv_annee() - 1, bsuiv_annee()))
+  bsuiv_place <- reactive(part_avec_place(DB_KPI_SIMPLE, bsuiv_annee() - 1))
+
+  observeEvent(input$bsuiv_inflation, {
+    req(is.finite(input$bsuiv_inflation))
+    for (p in POSTES_INFLATION)
+      updateNumericInput(session, paste0("bsuiv_hausse_", p),
+                         value = input$bsuiv_inflation)
+  }, ignoreInit = TRUE)
+
+  observeEvent(input$bsuiv_reset, {
+    r <- reglages_defaut()
+    updateNumericInput(session, "bsuiv_inflation", value = INFLATION_DEFAUT)
+    updateNumericInput(session, "bsuiv_clients", value = 0)
+    for (i in seq_len(nrow(r))) {
+      updateNumericInput(session, paste0("bsuiv_hausse_", r$POSTE[i]),
+                         value = r$HAUSSE[i])
+      updateNumericInput(session, paste0("bsuiv_ajout_", r$POSTE[i]), value = 0)
+      if (r$POSTE[i] != "CA")
+        updateSelectInput(session, paste0("bsuiv_dec_", r$POSTE[i]),
+                          selected = r$DECOUPAGE[i])
+    }
+  })
+
+  # Une demi-seconde de silence avant de recalculer : « 12 » passe par « 1 ».
+  bsuiv_reglages <- debounce(reactive({
+    lit <- function(cle, p) {
+      x <- suppressWarnings(as.numeric(input[[paste0("bsuiv_", cle, "_", p)]]))
+      if (length(x) == 1) x else NA_real_
+    }
+    reglages_defaut() %>%
+      mutate(HAUSSE = vapply(POSTE, lit, 0, cle = "hausse"),
+             AJOUT  = vapply(POSTE, lit, 0, cle = "ajout"),
+             DECOUPAGE = vapply(POSTE, function(p)
+               input[[paste0("bsuiv_dec_", p)]] %||% "ca", ""))
+  }), 500)
+  bsuiv_clients <- debounce(reactive(input$bsuiv_clients), 500)
+
+  bsuiv_budget <- reactive({
+    req(input$bsuiv_arrondi)
+    budget_suivant(req(bsuiv_base()), bsuiv_reglages(), bsuiv_clients(),
+                   bsuiv_calendrier(), bsuiv_place(),
+                   as.numeric(input$bsuiv_arrondi))
+  })
+  bsuiv_comparaison <- reactive(
+    compare_annees(bsuiv_base(), bsuiv_budget(),
+                   BUDGET() %>% filter(year(PERIODE) == bsuiv_annee() - 1)))
+
+  output$bsuiv_th_bud  <- renderText(paste("Budget", bsuiv_annee() - 1))
+  output$bsuiv_th_base <- renderText(paste("Base", bsuiv_annee() - 1))
+  output$bsuiv_th_tot  <- renderText(paste("Budget", bsuiv_annee()))
+  lapply(c(POSTES_BUDGET$POSTE, names(SOLDES_BUDGET)), function(p) {
+    l <- reactive({ d <- bsuiv_comparaison(); d[d$POSTE == p, ] })
+    output[[paste0("bsuiv_bud_", p)]]   <- renderText(euro_exact(l()$BUDGET_BASE))
+    output[[paste0("bsuiv_base_", p)]]  <- renderText(euro_exact(l()$BASE))
+    output[[paste0("bsuiv_tot_", p)]]   <- renderText(euro_exact(l()$BUDGET))
+    output[[paste0("bsuiv_ecart_", p)]] <- renderText(euro_signe(l()$ECART))
+    output[[paste0("bsuiv_pct_", p)]]   <- renderText({
+      d <- bsuiv_comparaison()
+      format_pct(ratio_signe(l()$BUDGET, d$BUDGET[d$POSTE == "CA"]))
+    })
+  })
+
+  output$bsuiv_phrase <- renderText(
+    phrase_budget_suivant(bsuiv_comparaison(), bsuiv_annee()))
+  output$bsuiv_base_detail <- renderText(phrase_base(req(bsuiv_base())))
+  output$bsuiv_kpi <- renderUI(
+    kpi_budget_suivant(bsuiv_comparaison(), bsuiv_annee()))
+  output$bsuiv_table <- renderUI(table_budget_suivant(bsuiv_budget()))
+  output$bsuiv_graph <- renderPlotly(
+    graph_budget_suivant(bsuiv_base(), bsuiv_budget()))
+  output$bsuiv_mode_emploi <- renderText(paste0(
+    "Dans le classeur : Fichier, Importer, puis « Insérer une nouvelle ",
+    "feuille ». Renommez-la « ", nom_onglet_objectifs(bsuiv_annee()),
+    " » : l'import suivant la lira. Les réglages ne sont pas gardés d'une ",
+    "visite à l'autre."))
+  output$bsuiv_export <- downloadHandler(
+    filename = function() paste0(nom_onglet_objectifs(bsuiv_annee()), ".csv"),
+    content = function(file) ecrit_export_budget(
+      export_budget_suivant(bsuiv_budget(),
+                            parts_tva(compta_si_dispo(), bsuiv_annee() - 1)),
+      file))
+
   # #### Volet "Planning" ####
   # DB_HEURES_PLANNING est optionnelle : NULL en son absence.
   PLANNING_BRUT <- reactive({

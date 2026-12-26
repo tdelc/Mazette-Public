@@ -61,6 +61,7 @@ seconde, partout, sans installer la moitié du CRAN.
 | `test_fraicheur.R` | la date des données, et ce que la pastille en dit |
 | `test_import_distant.R` | le déclenchement de l'import sur GitHub Actions |
 | `test_validation.R` | trancher un mois douteux, et la révocation d'une décision périmée |
+| `test_budget_suivant.R` | le budget de l'année suivante : hausses, arrondis, et l'export relu par les fonctions de l'import |
 | `test_usage.R` | le journal d'usage : ce qui est noté, et les envois ratés ou bloqués |
 
 Les assertions portent sur ce qui a **déjà été faux au moins une fois** : la

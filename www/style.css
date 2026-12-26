@@ -634,5 +634,10 @@ span.value-box-title { display: block; }
   border-bottom: 1px solid rgba(115, 44, 2, 0.08);
   white-space: nowrap;
 }
+.bud-fort { font-weight: 700; }
+.bud-reglages .form-group { margin-bottom: 0; }
+.bud-reglages td { vertical-align: middle; }
+.bud-reglages input { text-align: right; margin-left: auto; }
+.bud-reglages .form-group:has(input) { margin-left: auto; }
 .bud-num { text-align: right; font-variant-numeric: tabular-nums; }
 .bud-solde td { font-weight: 700; border-top: 1px solid var(--mz-beige); }

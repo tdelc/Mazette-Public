@@ -22,6 +22,7 @@ Chaque fichier s'ouvre sur un commentaire qui dit son rôle.
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tri des tableaux, tuiles, couleurs d'objectif, zones d'alerte |
 | `maintenant.R`, `details.R`, `historique.R`, `annee.R`, `comparaison.R`, `simulation.R`, `reservations.R` | les volets du même nom (`details.R` = Ventes) |
 | `budget.R` | le volet Budget : tous les postes face à leur budget |
+| `budget_suivant.R` | préparer le budget de l'année suivante, et l'exporter pour le classeur |
 | `boissons.R`, `brassins.R`, `brassins_historique.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R`, `autres_plats.R` | boissons, fûts, nourriture |
 | `travail.R`, `sources_travail.R`, `planning.R` | heures, coût du travail et ses trois sources, planning |
 | `plan_comptable.R`, `exploitation.R`, `analyse.R`, `ecritures.R`, `projection.R`, `validation.R`, `couts.R` | le volet Compta |

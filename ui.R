@@ -1018,7 +1018,9 @@ ui_budget <- function() {
       nav_panel(title = "Le trimestre", icon = icon("calendar-days"),
                 value = "trimestre", ui_budget_trimestre()),
       nav_panel(title = "L'année", icon = icon("calendar"), value = "annee",
-                ui_budget_annee())
+                ui_budget_annee()),
+      nav_panel(title = "L'année prochaine", icon = icon("wand-magic-sparkles"),
+                value = "suivant", ui_budget_suivant())
     )
   )
 }
@@ -1105,6 +1107,101 @@ ui_budget_annee <- function() {
                                        POSTES_BUDGET$LIBELLE)),
                   selected = "RESULTAT"),
       plotlyOutput("bud_cumul", height = "340px")
+    )
+  )
+}
+
+# Préparer le budget d'une année (cf. R/budget_suivant.R). Les réglages sont
+# dans la page et non dans un renderUI : chaque recalcul viderait la case en
+# cours de saisie.
+ui_budget_suivant <- function() {
+  regl <- reglages_defaut()
+  ligne <- function(i) {
+    p <- regl$POSTE[i]
+    case <- function(cle, valeur, pas) numericInput(
+      paste0("bsuiv_", cle, "_", p), NULL, value = valeur, step = pas,
+      width = "95px")
+    tags$tr(
+      tags$td(class = "bud-poste", POSTES_BUDGET$LIBELLE[i]),
+      tags$td(class = "bud-num", textOutput(paste0("bsuiv_bud_", p), inline = TRUE)),
+      tags$td(class = "bud-num", textOutput(paste0("bsuiv_base_", p), inline = TRUE)),
+      tags$td(case("hausse", regl$HAUSSE[i], 0.5)),
+      tags$td(case("ajout", regl$AJOUT[i], 500)),
+      tags$td(if (p == "CA") span(class = "text-muted", "Mois de base, calendrier corrigé")
+              else selectInput(paste0("bsuiv_dec_", p), NULL, DECOUPAGES,
+                               regl$DECOUPAGE[i], width = "215px",
+                               selectize = FALSE)),
+      tags$td(class = "bud-num bud-fort", textOutput(paste0("bsuiv_tot_", p), inline = TRUE)),
+      tags$td(class = "bud-num", textOutput(paste0("bsuiv_ecart_", p), inline = TRUE)),
+      tags$td(class = "bud-num", textOutput(paste0("bsuiv_pct_", p), inline = TRUE)))
+  }
+  solde <- function(p) tags$tr(
+    class = "bud-solde",
+    tags$td(class = "bud-poste", SOLDES_BUDGET[[p]]),
+    tags$td(class = "bud-num", textOutput(paste0("bsuiv_bud_", p), inline = TRUE)),
+    tags$td(class = "bud-num", textOutput(paste0("bsuiv_base_", p), inline = TRUE)),
+    tags$td(), tags$td(), tags$td(),
+    tags$td(class = "bud-num", textOutput(paste0("bsuiv_tot_", p), inline = TRUE)),
+    tags$td(class = "bud-num", textOutput(paste0("bsuiv_ecart_", p), inline = TRUE)),
+    tags$td(class = "bud-num", textOutput(paste0("bsuiv_pct_", p), inline = TRUE)))
+  entete <- function(cle) tags$th(textOutput(paste0("bsuiv_th_", cle), inline = TRUE))
+
+  tagList(
+    layout_columns(
+      fill = FALSE,
+      col_widths = breakpoints(sm = 12, lg = c(3, 9)),
+      selectInput("bsuiv_annee", "Année à préparer", choices = NULL),
+      div(class = "align-self-center",
+          textOutput("bsuiv_phrase"),
+          div(class = "small text-muted", textOutput("bsuiv_base_detail")))
+    ),
+    uiOutput("bsuiv_kpi"),
+    card(
+      full_screen = TRUE,
+      card_header("Mes hypothèses, poste par poste", badge_tva("HTVA")),
+      layout_columns(
+        fill = FALSE,
+        col_widths = breakpoints(sm = 12, md = c(3, 3, 3, 3)),
+        numericInput("bsuiv_inflation", "Inflation générale (%)",
+                     INFLATION_DEFAUT, step = 0.5),
+        numericInput("bsuiv_clients", "Clients en plus (%)", 0, step = 0.5),
+        selectInput("bsuiv_arrondi", "Arrondir les mois", ARRONDIS_BUDGET, 100),
+        div(class = "align-self-end mb-3",
+            actionButton("bsuiv_reset", "Réinitialiser", icon = icon("rotate-left")))
+      ),
+      div(class = "bud-cadre", tags$table(
+        class = "bud-table bud-reglages",
+        tags$thead(tags$tr(
+          tags$th("Poste"), entete("bud"), entete("base"), tags$th("Hausse (%)"),
+          tags$th("En plus (€ par an)"), tags$th(class = "bud-source", "Découpage en mois"),
+          entete("tot"), tags$th("Évolution"), tags$th("% CA"))),
+        tags$tbody(lapply(seq_len(nrow(regl)), ligne),
+                   solde("MARGE"), solde("RESULTAT")))),
+      div(class = "small text-muted",
+          tags$b("Inflation générale"), " : remplit la hausse du CA (vos prix),",
+          " des matières, des rémunérations et des frais généraux ; chacune se",
+          " corrige ensuite.", tags$br(),
+          tags$b("Clients en plus"), " : partout sauf le samedi et le dimanche",
+          " midi, déjà pleins. Les matières suivent les clients, pas vos prix.",
+          tags$br(),
+          tags$b("En plus"), " : un montant connu d'avance, positif ou négatif :",
+          " une embauche, un emprunt qui se termine, un gros achat qui ne se",
+          " répétera pas.")
+    ),
+    card(
+      full_screen = TRUE,
+      card_header(
+        class = "d-flex justify-content-between align-items-center",
+        span("Le budget, mois par mois ", badge_tva("HTVA")),
+        downloadButton("bsuiv_export", "Exporter pour le classeur",
+                       class = "btn-sm")),
+      uiOutput("bsuiv_table"),
+      div(class = "small text-muted", textOutput("bsuiv_mode_emploi"))
+    ),
+    card(
+      full_screen = TRUE,
+      card_header("Le CA et le résultat, mois par mois"),
+      plotlyOutput("bsuiv_graph", height = "360px")
     )
   )
 }

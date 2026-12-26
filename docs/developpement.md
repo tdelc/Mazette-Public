@@ -75,6 +75,7 @@ serveur va dans `R/` ou `global.R`, jamais dans `ui.R`.
 | `helpers.R`, `theme.R`, `kpi.R`, `box.R`, `objectifs.R` | formats, tuiles, couleurs d'objectif, zones d'alerte, tri des tableaux |
 | `maintenant.R`, `details.R`, `historique.R`, `annee.R`, `comparaison.R` | les volets de ventes |
 | `budget.R` | le volet Budget : lecture du budget mensuel, réel ou estimation par poste, mois, trimestre, année |
+| `budget_suivant.R` | le volet Budget → L'année prochaine : base, hausses, découpage en mois, export au format du classeur |
 | `boissons.R`, `brassins.R`, `brassins_historique.R`, `consommation.R`, `produits.R`, `focaccia.R`, `pizzwanze.R`, `autres_plats.R` | boissons, fûts, nourriture |
 | `simulation.R`, `reservations.R` | les volets du même nom |
 | `travail.R`, `sources_travail.R`, `planning.R` | heures, coût du travail, planning |

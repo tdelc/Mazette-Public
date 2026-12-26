@@ -113,6 +113,9 @@ rémunérations, frais généraux, taxes, charges financières, amortissements.
   mois.
 - **L'année** : l'effet de chaque poste sur le résultat, mois par mois, et où
   l'année atterrirait si le reste se passait comme au budget.
+- **L'année prochaine** : préparer le budget suivant. On part de l'année en
+  cours, on règle une hausse par poste, et le budget se découpe en mois ;
+  l'export est au format du classeur.
 
 Un montant **estimé** n'est pas encore comptabilisé : il vient des heures
 pointées, ou du niveau habituel. Un montant **provisoire** est celui d'un mois

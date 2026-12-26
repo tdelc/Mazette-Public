@@ -57,7 +57,47 @@ dit alors lequel.
   décembre 2026 parce qu'elle n'était pas concluante. Seuls le CA et le travail
   se suivent vraiment à la semaine. Le code est dans le commit `0b1a517`.
 
-## Ajouter une année
+## Préparer l'année suivante
+
+« Budget → L'année prochaine » part de l'année en cours et propose un budget
+mois par mois. En janvier, on peut encore y choisir l'année qui commence. Le
+code est dans `R/budget_suivant.R`.
+
+**La base**, poste par poste et mois par mois : la comptabilité quand elle est
+là (la caisse pour le CA), sinon l'estimation du volet Budget. Un mois pas
+encore commencé prend son budget. Une ligne sous le résumé dit de quoi elle est
+faite.
+
+**Les hypothèses** : une hausse en % et un montant en plus (ou en moins) par
+poste.
+
+| Poste | Calcul |
+|---|---|
+| CA | base × calendrier × (1 + prix) × (1 + clients en plus) + montant |
+| Matières | base × volume vendu × (1 + hausse) + montant |
+| Autres | base × (1 + hausse) + montant |
+
+- « Inflation générale » remplit la hausse du CA, des matières, des
+  rémunérations et des frais généraux. Les 3 % de départ sont une hypothèse à
+  remplacer, pas une prévision.
+- Les « clients en plus » ne comptent pas le samedi et le dimanche midi, où la
+  salle est pleine.
+- Les matières suivent les clients, pas les prix de la carte.
+- Le calendrier compare le nombre de chaque jour de semaine dans le mois. Les
+  jours fériés et les fermetures ne sont pas corrigés.
+
+**Les mois** : le CA garde la saison de la base, les matières le suivent, le
+reste est en douze parts égales. Le découpage se change poste par poste.
+L'arrondi d'un mois est rattrapé par le suivant, pour garder le total.
+
+**L'export** est un CSV dans la forme d'un onglet « IMPORT OBJECTIFS ». Les
+ventes y sont partagées par taux de TVA selon les comptes 700200, 700300 et
+700400 de l'année de base, ou par moitié (12 et 21 %) si la comptabilité ne les
+distingue pas. Dans le classeur : *Fichier → Importer → Insérer une nouvelle
+feuille*, puis la renommer « IMPORT OBJECTIFS AAAA ». Le dashboard n'écrit pas
+dans le classeur, et les réglages ne sont pas gardés d'une visite à l'autre.
+
+## Ajouter une année à la main
 
 1. Copier le dernier onglet « IMPORT OBJECTIFS AAAA », changer l'année dans son
    nom et dans les dates des mois, puis remplacer les montants.
