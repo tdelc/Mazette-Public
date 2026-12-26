@@ -23,3 +23,6 @@ DB_COMPTA.rds
 # Exports comptables : jamais dans un dépôt public.
 outputs/*.csv
 outputs/*.tsv
+
+# Sorties des analyses de budget : chiffres réels.
+outputs/budget/
